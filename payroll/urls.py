@@ -1,0 +1,61 @@
+from django.urls import path
+
+from .views import (
+    MyPayslipView,
+    MyPayrollView,
+    PayrollApproveView,
+    PayrollGenerateView,
+    PayrollPayView,
+    PayrollRecordDetailView,
+    PayrollRecordListView,
+    SalaryStructureDetailView,
+    SalaryStructureListCreateView,
+)
+
+urlpatterns = [
+    path(
+        "salaries/",
+        SalaryStructureListCreateView.as_view(),
+        name="salary-list-create",
+    ),
+    path(
+        "salaries/<int:pk>/",
+        SalaryStructureDetailView.as_view(),
+        name="salary-detail",
+    ),
+    path(
+        "generate/",
+        PayrollGenerateView.as_view(),
+        name="payroll-generate",
+    ),
+    path(
+        "records/",
+        PayrollRecordListView.as_view(),
+        name="payroll-record-list",
+    ),
+    path(
+        "my/",
+        MyPayrollView.as_view(),
+        name="my-payroll",
+    ),
+    path(
+        "my/<int:pk>/payslip/",
+        MyPayslipView.as_view(),
+        name="my-payslip",
+    ),
+    path(
+        "records/<int:pk>/",
+        PayrollRecordDetailView.as_view(),
+        name="payroll-record-detail",
+    ),
+    path(
+        "records/<int:pk>/approve/",
+        PayrollApproveView.as_view(),
+        name="payroll-approve",
+    ),
+    path(
+        "records/<int:pk>/pay/",
+        PayrollPayView.as_view(),
+        name="payroll-pay",
+    ),
+]
