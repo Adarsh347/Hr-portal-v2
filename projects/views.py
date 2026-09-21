@@ -1,0 +1,218 @@
+from rest_framework import generics, permissions
+from employees.models import Employee
+
+
+from .models import (
+    Project,
+    Milestone,
+    Task,
+    RecurringTask,
+    TaskChecklistItem,
+    TaskLabel,
+    TaskLabelAssignment,
+    TaskTimeEntry,
+)
+from .serializers import (
+    ProjectSerializer,
+    ProjectTeamMemberSerializer,
+    MilestoneSerializer,
+    TaskSerializer,
+    RecurringTaskSerializer,
+    TaskChecklistItemSerializer,
+    TaskLabelSerializer,
+    TaskLabelAssignmentSerializer,
+    TaskTimeEntrySerializer,
+)
+
+
+class ProjectListCreateView(generics.ListCreateAPIView):
+    queryset = Project.objects.all().prefetch_related("members")
+    serializer_class = ProjectSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+
+class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Project.objects.all().prefetch_related("members")
+    serializer_class = ProjectSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class MilestoneListCreateView(generics.ListCreateAPIView):
+    queryset = Milestone.objects.all()
+    serializer_class = MilestoneSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class MilestoneDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Milestone.objects.all()
+    serializer_class = MilestoneSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskListCreateView(generics.ListCreateAPIView):
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
+class TaskDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class RecurringTaskListCreateView(generics.ListCreateAPIView):
+    queryset = RecurringTask.objects.all()
+    serializer_class = RecurringTaskSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class RecurringTaskDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = RecurringTask.objects.all()
+    serializer_class = RecurringTaskSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskChecklistItemListCreateView(generics.ListCreateAPIView):
+    queryset = TaskChecklistItem.objects.all()
+    serializer_class = TaskChecklistItemSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskChecklistItemDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = TaskChecklistItem.objects.all()
+    serializer_class = TaskChecklistItemSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskLabelListCreateView(generics.ListCreateAPIView):
+    queryset = TaskLabel.objects.all()
+    serializer_class = TaskLabelSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskLabelDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = TaskLabel.objects.all()
+    serializer_class = TaskLabelSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskLabelAssignmentListCreateView(generics.ListCreateAPIView):
+    queryset = TaskLabelAssignment.objects.all()
+    serializer_class = TaskLabelAssignmentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskLabelAssignmentDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = TaskLabelAssignment.objects.all()
+    serializer_class = TaskLabelAssignmentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskTimeEntryListCreateView(generics.ListCreateAPIView):
+    queryset = TaskTimeEntry.objects.all()
+    serializer_class = TaskTimeEntrySerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskTimeEntryDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = TaskTimeEntry.objects.all()
+    serializer_class = TaskTimeEntrySerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+
+class ProjectTeamMemberListView(generics.ListAPIView):
+    queryset = Employee.objects.filter(
+        employment_status="ACTIVE"
+    ).select_related("user")
+
+    serializer_class = ProjectTeamMemberSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class MilestoneListCreateView(generics.ListCreateAPIView):
+    serializer_class = MilestoneSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        project_id = self.request.query_params.get(
+            "project"
+        )
+
+        queryset = Milestone.objects.select_related(
+            "project"
+        )
+
+        if project_id:
+            queryset = queryset.filter(
+                project_id=project_id
+            )
+
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+
+
+class TaskListCreateView(generics.ListCreateAPIView):
+    serializer_class = TaskSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        project_id = self.request.query_params.get(
+            "project"
+        )
+
+        milestone_id = self.request.query_params.get(
+            "milestone"
+        )
+
+        queryset = Task.objects.select_related(
+            "project",
+            "milestone",
+            "assigned_to",
+            "created_by",
+        )
+
+        if project_id:
+            queryset = queryset.filter(
+                project_id=project_id
+            )
+
+        if milestone_id:
+            queryset = queryset.filter(
+                milestone_id=milestone_id
+            )
+
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(
+            created_by=self.request.user
+        )
+
+
+class RecurringTaskListCreateView(generics.ListCreateAPIView):
+    serializer_class = RecurringTaskSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        project_id = self.request.query_params.get("project")
+
+        queryset = RecurringTask.objects.select_related(
+            "project",
+            "assigned_to",
+        )
+
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+
+        return queryset

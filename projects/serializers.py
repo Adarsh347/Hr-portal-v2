@@ -1,0 +1,261 @@
+from rest_framework import serializers
+from employees.models import Employee
+
+
+from .models import (
+    Project,
+    Milestone,
+    Task,
+    RecurringTask,
+    TaskChecklistItem,
+    TaskLabel,
+    TaskLabelAssignment,
+    TaskTimeEntry,
+    Milestone,
+)
+
+
+class ProjectSerializer(serializers.ModelSerializer):
+    project_manager_name = serializers.CharField(
+        source="project_manager.get_full_name",
+        read_only=True,
+    )
+    member_ids = serializers.PrimaryKeyRelatedField(
+        source="members",
+        many=True,
+        read_only=True,
+    )
+
+    class Meta:
+        model = Project
+        fields = [
+            "id",
+            "name",
+            "code",
+            "description",
+            "client_name",
+            "start_date",
+            "deadline",
+            "status",
+            "progress",
+            "project_manager",
+            "project_manager_name",
+            "members",
+            "member_ids",
+            "budget",
+            "created_at",
+            "updated_at",
+        ]
+
+
+class MilestoneSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Milestone
+        fields = "__all__"
+
+
+class TaskSerializer(serializers.ModelSerializer):
+    assigned_to_name = serializers.CharField(
+        source="assigned_to.get_full_name",
+        read_only=True,
+    )
+    created_by_name = serializers.CharField(
+        source="created_by.get_full_name",
+        read_only=True,
+    )
+
+    class Meta:
+        model = Task
+        fields = "__all__"
+
+
+class RecurringTaskSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RecurringTask
+        fields = "__all__"
+
+
+class TaskChecklistItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskChecklistItem
+        fields = "__all__"
+
+
+class TaskLabelSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskLabel
+        fields = "__all__"
+
+
+class TaskLabelAssignmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskLabelAssignment
+        fields = "__all__"
+
+
+class TaskTimeEntrySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskTimeEntry
+        fields = "__all__"
+
+
+class ProjectTeamMemberSerializer(serializers.ModelSerializer):
+    user_id = serializers.IntegerField(source="user.id", read_only=True)
+    name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Employee
+        fields = [
+            "id",
+            "user_id",
+            "employee_code",
+            "name",
+        ]
+
+    def get_name(self, obj):
+        return f"{obj.first_name} {obj.last_name}".strip()
+
+
+class MilestoneSerializer(serializers.ModelSerializer):
+    project_name = serializers.CharField(
+        source="project.name",
+        read_only=True
+    )
+
+    class Meta:
+        model = Milestone
+        fields = [
+            "id",
+            "project",
+            "project_name",
+            "name",
+            "description",
+            "start_date",
+            "due_date",
+            "status",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "created_at",
+            "updated_at",
+        ]
+
+
+class TaskSerializer(serializers.ModelSerializer):
+    project_name = serializers.CharField(
+        source="project.name",
+        read_only=True
+    )
+
+    milestone_name = serializers.CharField(
+        source="milestone.name",
+        read_only=True
+    )
+
+    assigned_to_name = serializers.SerializerMethodField()
+
+    created_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Task
+        fields = [
+            "id",
+            "project",
+            "project_name",
+            "milestone",
+            "milestone_name",
+            "title",
+            "description",
+            "assigned_to",
+            "assigned_to_name",
+            "created_by",
+            "created_by_name",
+            "status",
+            "priority",
+            "start_date",
+            "due_date",
+            "estimated_hours",
+            "completed_at",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "created_by",
+            "completed_at",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_assigned_to_name(self, obj):
+        if not obj.assigned_to:
+            return ""
+
+        employee = getattr(
+            obj.assigned_to,
+            "employee_profile",
+            None
+        )
+
+        if employee:
+            return (
+                f"{employee.first_name} "
+                f"{employee.last_name}"
+            ).strip()
+
+        return obj.assigned_to.username
+
+    def get_created_by_name(self, obj):
+        if not obj.created_by:
+            return ""
+
+        employee = getattr(
+            obj.created_by,
+            "employee_profile",
+            None
+        )
+
+        if employee:
+            return (
+                f"{employee.first_name} "
+                f"{employee.last_name}"
+            ).strip()
+
+        return obj.created_by.username
+
+
+
+class RecurringTaskSerializer(serializers.ModelSerializer):
+    project_name = serializers.CharField(source="project.name", read_only=True)
+    assigned_to_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RecurringTask
+        fields = [
+            "id",
+            "project",
+            "project_name",
+            "title",
+            "description",
+            "assigned_to",
+            "assigned_to_name",
+            "frequency",
+            "next_run",
+            "end_date",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["created_at", "updated_at"]
+
+    def get_assigned_to_name(self, obj):
+        if not obj.assigned_to:
+            return ""
+
+        employee = getattr(obj.assigned_to, "employee_profile", None)
+
+        if employee:
+            return f"{employee.first_name} {employee.last_name}".strip()
+
+        return obj.assigned_to.username

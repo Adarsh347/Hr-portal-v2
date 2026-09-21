@@ -25,6 +25,7 @@ function MainLayout() {
           <NavLink to="/attendance">🕐 Attendance</NavLink>
           <NavLink to="/leave">🌴 Leave</NavLink>
           <NavLink to="/payroll">💰 Payroll</NavLink>
+          <NavLink to="/projects">📁 Projects</NavLink>
 
           {isHR && (
             <>

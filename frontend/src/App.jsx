@@ -11,6 +11,7 @@ import EmployeeDetails from "./pages/EmployeeDetails";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import AttendanceManagement from "./pages/AttendanceManagement";
+import Projects from "./pages/Projects";
 
 import "./App.css";
 
@@ -46,6 +47,7 @@ function AppRoutes() {
         <Route path="/reports" element={<Reports />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/attendance-management" element={<AttendanceManagement />}/>
+        <Route path="/projects" element={<Projects />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
