@@ -11,6 +11,7 @@ from .models import (
     TaskLabel,
     TaskLabelAssignment,
     TaskTimeEntry,
+    TaskComment,
 )
 from .serializers import (
     ProjectSerializer,
@@ -22,6 +23,7 @@ from .serializers import (
     TaskLabelSerializer,
     TaskLabelAssignmentSerializer,
     TaskTimeEntrySerializer,
+    TaskCommentSerializer,
 )
 
 
@@ -228,6 +230,34 @@ class TaskTimeEntryListCreateView(generics.ListCreateAPIView):
         project_id = self.request.query_params.get("project")
 
         queryset = TaskTimeEntry.objects.select_related(
+            "task",
+            "user",
+        )
+
+        if task_id:
+            queryset = queryset.filter(task_id=task_id)
+
+        if project_id:
+            queryset = queryset.filter(
+                task__project_id=project_id
+            )
+
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+
+class TaskCommentListCreateView(generics.ListCreateAPIView):
+    serializer_class = TaskCommentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        task_id = self.request.query_params.get("task")
+        project_id = self.request.query_params.get("project")
+
+        queryset = TaskComment.objects.select_related(
             "task",
             "user",
         )

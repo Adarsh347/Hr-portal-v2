@@ -2117,3 +2117,261 @@ input {
     flex-direction: column;
   }
 }
+
+/* ==========================================
+   TASK COMMENTS
+========================================== */
+
+.task-comments {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.task-comments-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-comments-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.task-comments-header h6 {
+  margin: 0;
+  font-size: 13px;
+  color: #334155;
+}
+
+.task-comments-header span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.comment-form {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.comment-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 80px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.comment-form textarea:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.comment-form .form-actions {
+  margin-top: 10px;
+}
+
+.comment-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comment-item {
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+}
+
+.comment-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.comment-item-author {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.comment-item-date {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.comment-item-text {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.no-comments {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 7px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+
+/* ==========================================
+   TIME TRACKING
+========================================== */
+
+.task-time-tracking {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.task-time-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-time-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.task-time-header h6 {
+  margin: 0;
+  font-size: 13px;
+  color: #334155;
+}
+
+.task-time-header span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.time-entry-form {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.time-entry-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.time-entry-form .form-group {
+  margin-bottom: 12px;
+}
+
+.time-entry-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.time-entry-item {
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #ffffff;
+}
+
+.time-entry-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.time-entry-item-header > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.time-entry-item strong {
+  font-size: 12px;
+  color: #1e293b;
+}
+
+.time-entry-item span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.time-entry-item p {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.no-time-entries {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 7px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 700px) {
+  .comment-item-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .task-comments-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .time-entry-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .task-time-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .time-entry-item-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}

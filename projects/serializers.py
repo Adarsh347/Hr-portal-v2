@@ -12,6 +12,7 @@ from .models import (
     TaskLabelAssignment,
     TaskTimeEntry,
     Milestone,
+    TaskComment,
 )
 
 
@@ -285,6 +286,44 @@ class TaskTimeEntrySerializer(serializers.ModelSerializer):
 
     def get_user_name(self, obj):
         employee = getattr(obj.user, "employee_profile", None)
+
+        if employee:
+            return f"{employee.first_name} {employee.last_name}".strip()
+
+        return obj.user.username
+
+
+class TaskCommentSerializer(serializers.ModelSerializer):
+    task_title = serializers.CharField(
+        source="task.title",
+        read_only=True,
+    )
+    user_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TaskComment
+        fields = [
+            "id",
+            "task",
+            "task_title",
+            "user",
+            "user_name",
+            "comment",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "user",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_user_name(self, obj):
+        employee = getattr(
+            obj.user,
+            "employee_profile",
+            None,
+        )
 
         if employee:
             return f"{employee.first_name} {employee.last_name}".strip()

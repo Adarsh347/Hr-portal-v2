@@ -5,6 +5,7 @@ from .views import (
     ProjectDetailView,
     MilestoneListCreateView,
     MilestoneDetailView,
+    TaskCommentListCreateView,
     TaskListCreateView,
     TaskDetailView,
     RecurringTaskListCreateView,
@@ -112,5 +113,11 @@ urlpatterns = [
         "time-entries/",
         TaskTimeEntryListCreateView.as_view(),
         name="task-time-entry-list-create",
+    ),
+
+    path(
+        "comments/",
+        TaskCommentListCreateView.as_view(),
+        name="task-comment-list-create",
     ),
 ]

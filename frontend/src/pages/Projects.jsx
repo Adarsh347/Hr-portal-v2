@@ -92,6 +92,19 @@ function Projects() {
     description: "",
   });
 
+  // ==========================================
+  // COMMENTS STATE
+  // ==========================================
+  const [comments, setComments] = useState([]);
+  const [commentSaving, setCommentSaving] = useState(false);
+  const [commentError, setCommentError] = useState("");
+  const [showCommentForm, setShowCommentForm] = useState(null);
+
+  const [commentForm, setCommentForm] = useState({
+    task: "",
+    comment: "",
+  });
+
 
 
   const handleRecurringTaskChange = (event) => {
@@ -284,6 +297,23 @@ function Projects() {
   };
 
   // ==========================================
+  // LOAD COMMENTS
+  // ==========================================
+  const loadComments = async () => {
+    try {
+      const response = await api.get("projects/comments/");
+      setComments(response.data);
+    } catch (err) {
+      console.error("Comments error:", err);
+
+      setCommentError(
+        err.response?.data?.detail ||
+          "Unable to load comments."
+      );
+    }
+  };
+
+  // ==========================================
   // INITIAL LOAD
   // ==========================================
   useEffect(() => {
@@ -297,6 +327,7 @@ function Projects() {
         loadTasks(),
         loadRecurringTasks(),
         loadTimeEntries(),
+        loadComments(),
       ]);
 
       setLoading(false);
@@ -891,6 +922,92 @@ function Projects() {
       }
     } finally {
       setTimeEntrySaving(false);
+    }
+  };
+
+  // ==========================================
+  // COMMENTS
+  // ==========================================
+  const handleCommentChange = (event) => {
+    const { name, value } = event.target;
+
+    setCommentForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
+  };
+
+  const openCommentForm = (taskId) => {
+    setCommentError("");
+
+    setCommentForm({
+      task: taskId,
+      comment: "",
+    });
+
+    setShowCommentForm(taskId);
+  };
+
+  const closeCommentForm = () => {
+    setShowCommentForm(null);
+    setCommentError("");
+  };
+
+  const getTaskComments = (taskId) => {
+    return comments.filter(
+      (item) => Number(item.task) === Number(taskId)
+    );
+  };
+
+  const handleCreateComment = async (event) => {
+    event.preventDefault();
+
+    setCommentError("");
+
+    if (!commentForm.comment.trim()) {
+      setCommentError("Comment cannot be empty.");
+      return;
+    }
+
+    try {
+      setCommentSaving(true);
+
+      await api.post("projects/comments/", {
+        task: Number(commentForm.task),
+        comment: commentForm.comment.trim(),
+      });
+
+      await loadComments();
+      closeCommentForm();
+    } catch (err) {
+      console.error("Create comment error:", err);
+
+      const data = err.response?.data;
+
+      if (
+        typeof data === "object" &&
+        data !== null
+      ) {
+        const messages = Object.entries(data)
+          .map(([field, message]) => {
+            const text = Array.isArray(message)
+              ? message.join(", ")
+              : message;
+
+            return `${field}: ${text}`;
+          })
+          .join(" | ");
+
+        setCommentError(
+          messages || "Unable to create comment."
+        );
+      } else {
+        setCommentError(
+          "Unable to create comment."
+        );
+      }
+    } finally {
+      setCommentSaving(false);
     }
   };
 
@@ -2383,6 +2500,114 @@ function Projects() {
                                                             {entry.description && (
                                                               <p>{entry.description}</p>
                                                             )}
+                                                          </div>
+                                                        )
+                                                      )}
+                                                    </div>
+                                                  )}
+                                                </div>
+
+                                                {/* ==================================
+                                                    COMMENTS
+                                                =================================== */}
+                                                <div className="task-comments">
+                                                  <div className="task-comments-header">
+                                                    <div>
+                                                      <h6>💬 Comments</h6>
+                                                      <span>
+                                                        {getTaskComments(task.id).length} comment
+                                                        {getTaskComments(task.id).length !== 1 ? "s" : ""}
+                                                      </span>
+                                                    </div>
+
+                                                    <button
+                                                      type="button"
+                                                      className="secondary-button"
+                                                      onClick={() =>
+                                                        showCommentForm === task.id
+                                                          ? closeCommentForm()
+                                                          : openCommentForm(task.id)
+                                                      }
+                                                    >
+                                                      {showCommentForm === task.id
+                                                        ? "✕ Close"
+                                                        : "+ Add Comment"}
+                                                    </button>
+                                                  </div>
+
+                                                  {showCommentForm === task.id && (
+                                                    <form
+                                                      className="comment-form"
+                                                      onSubmit={handleCreateComment}
+                                                    >
+                                                      {commentError && (
+                                                        <div className="dashboard-error">
+                                                          {commentError}
+                                                        </div>
+                                                      )}
+
+                                                      <div className="form-group">
+                                                        <label>Comment *</label>
+                                                        <textarea
+                                                          name="comment"
+                                                          value={commentForm.comment}
+                                                          onChange={handleCommentChange}
+                                                          rows="3"
+                                                          placeholder="Write a comment..."
+                                                          required
+                                                        />
+                                                      </div>
+
+                                                      <div className="form-actions">
+                                                        <button
+                                                          type="button"
+                                                          className="secondary-button"
+                                                          onClick={closeCommentForm}
+                                                        >
+                                                          Cancel
+                                                        </button>
+
+                                                        <button
+                                                          type="submit"
+                                                          className="primary-button"
+                                                          disabled={commentSaving}
+                                                        >
+                                                          {commentSaving
+                                                            ? "Posting..."
+                                                            : "Add Comment"}
+                                                        </button>
+                                                      </div>
+                                                    </form>
+                                                  )}
+
+                                                  {getTaskComments(task.id).length === 0 ? (
+                                                    <div className="no-comments">
+                                                      No comments yet.
+                                                    </div>
+                                                  ) : (
+                                                    <div className="comment-list">
+                                                      {getTaskComments(task.id).map(
+                                                        (item) => (
+                                                          <div
+                                                            className="comment-item"
+                                                            key={item.id}
+                                                          >
+                                                            <div className="comment-item-header">
+                                                              <strong>
+                                                                {item.user_name || "Unknown user"}
+                                                              </strong>
+                                                              <span>
+                                                                {new Date(item.created_at).toLocaleString(
+                                                                  "en-IN",
+                                                                  {
+                                                                    dateStyle: "medium",
+                                                                    timeStyle: "short",
+                                                                  }
+                                                                )}
+                                                              </span>
+                                                            </div>
+
+                                                            <p>{item.comment}</p>
                                                           </div>
                                                         )
                                                       )}
