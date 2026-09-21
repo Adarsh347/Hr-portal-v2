@@ -107,4 +107,10 @@ urlpatterns = [
         RecurringTaskListCreateView.as_view(),
         name="recurring-task-list-create",
     ),
+
+    path(
+        "time-entries/",
+        TaskTimeEntryListCreateView.as_view(),
+        name="task-time-entry-list-create",
+    ),
 ]

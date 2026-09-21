@@ -259,3 +259,34 @@ class RecurringTaskSerializer(serializers.ModelSerializer):
             return f"{employee.first_name} {employee.last_name}".strip()
 
         return obj.assigned_to.username
+
+
+class TaskTimeEntrySerializer(serializers.ModelSerializer):
+    task_title = serializers.CharField(source="task.title", read_only=True)
+    user_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TaskTimeEntry
+        fields = [
+            "id",
+            "task",
+            "task_title",
+            "user",
+            "user_name",
+            "date",
+            "hours",
+            "description",
+            "created_at",
+        ]
+        read_only_fields = [
+            "user",
+            "created_at",
+        ]
+
+    def get_user_name(self, obj):
+        employee = getattr(obj.user, "employee_profile", None)
+
+        if employee:
+            return f"{employee.first_name} {employee.last_name}".strip()
+
+        return obj.user.username

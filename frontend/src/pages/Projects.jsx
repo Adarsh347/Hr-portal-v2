@@ -77,6 +77,22 @@ function Projects() {
   });
 
 
+  // ==========================================
+  // TIME TRACKING STATE
+  // ==========================================
+  const [timeEntries, setTimeEntries] = useState([]);
+  const [timeEntrySaving, setTimeEntrySaving] = useState(false);
+  const [timeEntryError, setTimeEntryError] = useState("");
+  const [showTimeEntryForm, setShowTimeEntryForm] = useState(null);
+
+  const [timeEntryForm, setTimeEntryForm] = useState({
+    task: "",
+    date: new Date().toISOString().split("T")[0],
+    hours: "",
+    description: "",
+  });
+
+
 
   const handleRecurringTaskChange = (event) => {
     const { name, value, type, checked } = event.target;
@@ -249,6 +265,24 @@ function Projects() {
     }
   };
 
+
+  // ==========================================
+  // LOAD TIME ENTRIES
+  // ==========================================
+  const loadTimeEntries = async () => {
+    try {
+      const response = await api.get("projects/time-entries/");
+      setTimeEntries(response.data);
+    } catch (err) {
+      console.error("Time entries error:", err);
+
+      setTimeEntryError(
+        err.response?.data?.detail ||
+          "Unable to load time entries."
+      );
+    }
+  };
+
   // ==========================================
   // INITIAL LOAD
   // ==========================================
@@ -262,6 +296,7 @@ function Projects() {
         loadMilestones(),
         loadTasks(),
         loadRecurringTasks(),
+        loadTimeEntries(),
       ]);
 
       setLoading(false);
@@ -751,6 +786,112 @@ function Projects() {
       (task) =>
         task.milestone === milestoneId
     );
+  };
+
+
+  // ==========================================
+  // TIME TRACKING
+  // ==========================================
+  const handleTimeEntryChange = (event) => {
+    const { name, value } = event.target;
+
+    setTimeEntryForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
+  };
+
+  const openTimeEntryForm = (taskId) => {
+    setTimeEntryError("");
+
+    setTimeEntryForm({
+      task: taskId,
+      date: new Date().toISOString().split("T")[0],
+      hours: "",
+      description: "",
+    });
+
+    setShowTimeEntryForm(taskId);
+  };
+
+  const closeTimeEntryForm = () => {
+    setShowTimeEntryForm(null);
+    setTimeEntryError("");
+  };
+
+  const getTaskTimeEntries = (taskId) => {
+    return timeEntries.filter(
+      (entry) => Number(entry.task) === Number(taskId)
+    );
+  };
+
+  const getTaskTotalHours = (taskId) => {
+    return getTaskTimeEntries(taskId).reduce(
+      (total, entry) => total + Number(entry.hours || 0),
+      0
+    );
+  };
+
+  const handleCreateTimeEntry = async (event) => {
+    event.preventDefault();
+
+    setTimeEntryError("");
+
+    if (!timeEntryForm.date) {
+      setTimeEntryError("Date is required.");
+      return;
+    }
+
+    if (
+      !timeEntryForm.hours ||
+      Number(timeEntryForm.hours) <= 0
+    ) {
+      setTimeEntryError("Hours must be greater than 0.");
+      return;
+    }
+
+    try {
+      setTimeEntrySaving(true);
+
+      await api.post("projects/time-entries/", {
+        task: Number(timeEntryForm.task),
+        date: timeEntryForm.date,
+        hours: timeEntryForm.hours,
+        description: timeEntryForm.description,
+      });
+
+      await loadTimeEntries();
+      closeTimeEntryForm();
+    } catch (err) {
+      console.error("Create time entry error:", err);
+
+      const data = err.response?.data;
+
+      if (
+        typeof data === "object" &&
+        data !== null
+      ) {
+        const messages = Object.entries(data)
+          .map(([field, message]) => {
+            const text = Array.isArray(message)
+              ? message.join(", ")
+              : message;
+
+            return `${field}: ${text}`;
+          })
+          .join(" | ");
+
+        setTimeEntryError(
+          messages || "Unable to create time entry."
+        );
+      } else {
+        setTimeEntryError(
+          "Unable to create time entry."
+        );
+      }
+    } finally {
+      setTimeEntrySaving(false);
+    }
   };
 
   // ==========================================
@@ -2111,6 +2252,142 @@ function Projects() {
                                                     }
                                                   </span>
 
+                                                </div>
+
+
+                                                {/* ==================================
+                                                    TIME TRACKING
+                                                =================================== */}
+                                                <div className="task-time-tracking">
+                                                  <div className="task-time-header">
+                                                    <div>
+                                                      <h6>⏱️ Time Tracking</h6>
+                                                      <span>
+                                                        {getTaskTotalHours(task.id).toFixed(2)} hours logged
+                                                      </span>
+                                                    </div>
+
+                                                    <button
+                                                      type="button"
+                                                      className="secondary-button"
+                                                      onClick={() =>
+                                                        showTimeEntryForm === task.id
+                                                          ? closeTimeEntryForm()
+                                                          : openTimeEntryForm(task.id)
+                                                      }
+                                                    >
+                                                      {showTimeEntryForm === task.id
+                                                        ? "✕ Close"
+                                                        : "+ Add Time"}
+                                                    </button>
+                                                  </div>
+
+                                                  {showTimeEntryForm === task.id && (
+                                                    <form
+                                                      className="time-entry-form"
+                                                      onSubmit={handleCreateTimeEntry}
+                                                    >
+                                                      {timeEntryError && (
+                                                        <div className="dashboard-error">
+                                                          {timeEntryError}
+                                                        </div>
+                                                      )}
+
+                                                      <div className="time-entry-form-grid">
+                                                        <div className="form-group">
+                                                          <label>Date *</label>
+                                                          <input
+                                                            type="date"
+                                                            name="date"
+                                                            value={timeEntryForm.date}
+                                                            onChange={handleTimeEntryChange}
+                                                            required
+                                                          />
+                                                        </div>
+
+                                                        <div className="form-group">
+                                                          <label>Hours *</label>
+                                                          <input
+                                                            type="number"
+                                                            name="hours"
+                                                            value={timeEntryForm.hours}
+                                                            onChange={handleTimeEntryChange}
+                                                            min="0.01"
+                                                            step="0.01"
+                                                            placeholder="e.g. 3.5"
+                                                            required
+                                                          />
+                                                        </div>
+                                                      </div>
+
+                                                      <div className="form-group">
+                                                        <label>Description</label>
+                                                        <textarea
+                                                          name="description"
+                                                          value={timeEntryForm.description}
+                                                          onChange={handleTimeEntryChange}
+                                                          rows="3"
+                                                          placeholder="What did you work on?"
+                                                        />
+                                                      </div>
+
+                                                      <div className="form-actions">
+                                                        <button
+                                                          type="button"
+                                                          className="secondary-button"
+                                                          onClick={closeTimeEntryForm}
+                                                        >
+                                                          Cancel
+                                                        </button>
+
+                                                        <button
+                                                          type="submit"
+                                                          className="primary-button"
+                                                          disabled={timeEntrySaving}
+                                                        >
+                                                          {timeEntrySaving
+                                                            ? "Saving..."
+                                                            : "Save Time"}
+                                                        </button>
+                                                      </div>
+                                                    </form>
+                                                  )}
+
+                                                  {getTaskTimeEntries(task.id).length === 0 ? (
+                                                    <div className="no-time-entries">
+                                                      No time entries yet.
+                                                    </div>
+                                                  ) : (
+                                                    <div className="time-entry-list">
+                                                      {getTaskTimeEntries(task.id).map(
+                                                        (entry) => (
+                                                          <div
+                                                            className="time-entry-item"
+                                                            key={entry.id}
+                                                          >
+                                                            <div className="time-entry-item-header">
+                                                              <div>
+                                                                <strong>
+                                                                  {Number(entry.hours).toFixed(2)} hrs
+                                                                </strong>
+                                                                <span>
+                                                                  {entry.date}
+                                                                </span>
+                                                              </div>
+
+                                                              <span>
+                                                                {entry.user_name || "Unknown user"}
+                                                              </span>
+                                                            </div>
+
+                                                            {entry.description && (
+                                                              <p>{entry.description}</p>
+                                                            )}
+                                                          </div>
+                                                        )
+                                                      )}
+                                                    </div>
+                                                  )}
                                                 </div>
 
                                               </div>
