@@ -32,6 +32,9 @@ function Projects() {
   const [labelAssignments, setLabelAssignments] = useState([]);
   const [labelSaving, setLabelSaving] = useState(false);
   const [labelError, setLabelError] = useState("");
+  const [newLabelName, setNewLabelName] = useState("");
+  const [selectedLabelId, setSelectedLabelId] = useState("");
+  const [showLabelForm, setShowLabelForm] = useState(null);
 
   const [recurringTaskForm, setRecurringTaskForm] = useState({
     project: "",
@@ -461,6 +464,117 @@ function Projects() {
     }
   };
 
+
+  const handleCreateLabel = async () => {
+    const name = newLabelName.trim();
+
+    if (!name) {
+      setLabelError("Please enter a label name.");
+      return;
+    }
+
+    try {
+      setLabelSaving(true);
+      setLabelError("");
+
+      const response = await api.post(
+        "projects/labels/",
+        {
+          name,
+        }
+      );
+
+      setTaskLabels((currentLabels) => [
+        ...currentLabels,
+        response.data,
+      ]);
+
+      setNewLabelName("");
+      setSelectedLabelId(response.data.id);
+    } catch (err) {
+      console.error("Create label error:", err);
+
+      if (err.response?.data?.name) {
+        setLabelError(
+          Array.isArray(err.response.data.name)
+            ? err.response.data.name[0]
+            : "Unable to create label."
+        );
+      } else {
+        setLabelError("Unable to create label.");
+      }
+    } finally {
+      setLabelSaving(false);
+    }
+  };
+
+
+  const handleAssignLabel = async (taskId) => {
+    if (!selectedLabelId) {
+      setLabelError("Please select a label.");
+      return;
+    }
+
+    const alreadyAssigned = labelAssignments.some(
+      (assignment) =>
+        Number(assignment.task) === Number(taskId) &&
+        Number(assignment.label) === Number(selectedLabelId)
+    );
+
+    if (alreadyAssigned) {
+      setLabelError("This label is already assigned to the task.");
+      return;
+    }
+
+    try {
+      setLabelSaving(true);
+      setLabelError("");
+
+      const response = await api.post(
+        "projects/label-assignments/",
+        {
+          task: taskId,
+          label: Number(selectedLabelId),
+        }
+      );
+
+      setLabelAssignments((currentAssignments) => [
+        ...currentAssignments,
+        response.data,
+      ]);
+
+      setSelectedLabelId("");
+      setShowLabelForm(null);
+    } catch (err) {
+      console.error("Assign label error:", err);
+      setLabelError("Unable to assign label.");
+    } finally {
+      setLabelSaving(false);
+    }
+  };
+
+
+  const handleRemoveLabel = async (assignmentId) => {
+    try {
+      setLabelSaving(true);
+      setLabelError("");
+
+      await api.delete(
+        `projects/label-assignments/${assignmentId}/`
+      );
+
+      setLabelAssignments((currentAssignments) =>
+        currentAssignments.filter(
+          (assignment) => assignment.id !== assignmentId
+        )
+      );
+    } catch (err) {
+      console.error("Remove label error:", err);
+      setLabelError("Unable to remove label.");
+    } finally {
+      setLabelSaving(false);
+    }
+  };
 
 
   const handleAddChecklistItem = async (taskId) => {
@@ -2674,19 +2788,156 @@ function Projects() {
                                                 </div>
 
 
-                                                {/* ==================================
+                                                                                                {/* ==================================
                                                     TASK LABELS
                                                 =================================== */}
-                                                {getTaskLabels(task.id).length > 0 && (
+                                                <div className="task-label-section">
+
                                                   <div className="task-labels">
-                                                    {getTaskLabels(task.id).map((label) => (
-                                                      <span
-                                                        className="task-label"
-                                                        key={label.id}
-                                                      >
-                                                        🏷️ {label.name}
+                                                    {getTaskLabels(task.id).length === 0 ? (
+                                                      <span className="no-task-labels">
+                                                        No labels
                                                       </span>
-                                                    ))}
+                                                    ) : (
+                                                      getTaskLabels(task.id).map((label) => {
+                                                        const assignment =
+                                                          labelAssignments.find(
+                                                            (item) =>
+                                                              Number(item.task) ===
+                                                                Number(task.id) &&
+                                                              Number(item.label) ===
+                                                                Number(label.id)
+                                                          );
+
+                                                        return (
+                                                          <span
+                                                            className="task-label"
+                                                            key={label.id}
+                                                          >
+                                                            🏷️ {label.name}
+
+                                                            {assignment && (
+                                                              <button
+                                                                type="button"
+                                                                className="task-label-remove"
+                                                                onClick={() =>
+                                                                  handleRemoveLabel(
+                                                                    assignment.id
+                                                                  )
+                                                                }
+                                                                disabled={labelSaving}
+                                                                title="Remove label"
+                                                              >
+                                                                ×
+                                                              </button>
+                                                            )}
+                                                          </span>
+                                                        );
+                                                      })
+                                                    )}
+                                                  </div>
+
+                                                  <button
+                                                    type="button"
+                                                    className="secondary-button task-label-button"
+                                                    onClick={() =>
+                                                      setShowLabelForm(
+                                                        showLabelForm === task.id
+                                                          ? null
+                                                          : task.id
+                                                      )
+                                                    }
+                                                  >
+                                                    {showLabelForm === task.id
+                                                      ? "✕ Close"
+                                                      : "+ Add Label"}
+                                                  </button>
+
+                                                </div>
+
+                                                {showLabelForm === task.id && (
+                                                  <div className="task-label-form">
+
+                                                    {labelError && (
+                                                      <div className="dashboard-error">
+                                                        {labelError}
+                                                      </div>
+                                                    )}
+
+                                                    <div className="task-label-select-row">
+
+                                                      <select
+                                                        value={selectedLabelId}
+                                                        onChange={(event) =>
+                                                          setSelectedLabelId(
+                                                            event.target.value
+                                                          )
+                                                        }
+                                                        disabled={labelSaving}
+                                                      >
+                                                        <option value="">
+                                                          Select a label
+                                                        </option>
+
+                                                        {taskLabels.map((label) => (
+                                                          <option
+                                                            key={label.id}
+                                                            value={label.id}
+                                                          >
+                                                            {label.name}
+                                                          </option>
+                                                        ))}
+                                                      </select>
+
+                                                      <button
+                                                        type="button"
+                                                        className="primary-button"
+                                                        onClick={() =>
+                                                          handleAssignLabel(task.id)
+                                                        }
+                                                        disabled={labelSaving}
+                                                      >
+                                                        {labelSaving
+                                                          ? "Adding..."
+                                                          : "Assign"}
+                                                      </button>
+
+                                                    </div>
+
+                                                    <div className="create-label-row">
+
+                                                      <input
+                                                        type="text"
+                                                        value={newLabelName}
+                                                        onChange={(event) =>
+                                                          setNewLabelName(
+                                                            event.target.value
+                                                          )
+                                                        }
+                                                        placeholder="Create new label..."
+                                                        disabled={labelSaving}
+                                                        onKeyDown={(event) => {
+                                                          if (event.key === "Enter") {
+                                                            handleCreateLabel();
+                                                          }
+                                                        }}
+                                                      />
+
+                                                      <button
+                                                        type="button"
+                                                        className="secondary-button"
+                                                        onClick={
+                                                          handleCreateLabel
+                                                        }
+                                                        disabled={labelSaving}
+                                                      >
+                                                        {labelSaving
+                                                          ? "Creating..."
+                                                          : "+ Create"}
+                                                      </button>
+
+                                                    </div>
+
                                                   </div>
                                                 )}
 

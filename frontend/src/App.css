@@ -2719,3 +2719,92 @@ input {
   font-size: 11px;
   font-weight: 600;
 }
+
+
+.task-label-section {
+  margin-top: 8px;
+}
+
+.task-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.task-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.task-label-remove {
+  border: none;
+  background: transparent;
+  color: #4338ca;
+  padding: 0 2px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.task-label-remove:hover {
+  color: #dc2626;
+}
+
+.no-task-labels {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.task-label-button {
+  margin-top: 8px;
+}
+
+.task-label-form {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.task-label-select-row,
+.create-label-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.task-label-select-row:first-child {
+  margin-top: 0;
+}
+
+.task-label-select-row select,
+.create-label-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.task-label-select-row select:focus,
+.create-label-row input:focus {
+  outline: none;
+  border-color: #6366f1;
+}
+
+.create-label-row button,
+.task-label-select-row button {
+  flex-shrink: 0;
+}
