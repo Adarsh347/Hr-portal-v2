@@ -5,6 +5,7 @@ from .views import (
     ProjectDetailView,
     MilestoneListCreateView,
     MilestoneDetailView,
+    TaskChecklistDetailView,
     TaskCommentListCreateView,
     TaskListCreateView,
     TaskDetailView,
@@ -19,6 +20,9 @@ from .views import (
     TaskTimeEntryListCreateView,
     TaskTimeEntryDetailView,
     ProjectTeamMemberListView,
+    TaskAttachmentListCreateView,
+    TaskChecklistListCreateView,
+    TaskChecklistDetailView,
 )
 
 
@@ -120,4 +124,39 @@ urlpatterns = [
         TaskCommentListCreateView.as_view(),
         name="task-comment-list-create",
     ),
+
+    path(
+        "attachments/",
+        TaskAttachmentListCreateView.as_view(),
+        name="task-attachment-list-create",
+    ),
+
+    path(
+        "checklist/",
+        TaskChecklistListCreateView.as_view(),
+        name="task-checklist-list-create",
+    ),
+
+    path(
+        "checklist/<int:pk>/",
+        TaskChecklistDetailView.as_view(),
+        name="task-checklist-detail",
+    ),
 ]
+
+
+path(
+    "labels/",
+    TaskLabelListCreateView.as_view(),
+    name="task-label-list-create",
+),
+path(
+    "label-assignments/",
+    TaskLabelAssignmentListCreateView.as_view(),
+    name="task-label-assignment-list-create",
+),
+path(
+    "label-assignments/<int:pk>/",
+    TaskLabelAssignmentDetailView.as_view(),
+    name="task-label-assignment-detail",
+),

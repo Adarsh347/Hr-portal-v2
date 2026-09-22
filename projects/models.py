@@ -310,3 +310,28 @@ class TaskComment(models.Model):
 
     def __str__(self):
         return f"{self.task.title} - {self.user.username}"
+
+
+class TaskAttachment(models.Model):
+    task = models.ForeignKey(
+        Task,
+        on_delete=models.CASCADE,
+        related_name="attachments",
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="task_attachments",
+    )
+    file = models.FileField(
+        upload_to="task_attachments/%Y/%m/%d/",
+    )
+    original_name = models.CharField(max_length=255)
+    file_size = models.PositiveBigIntegerField(default=0)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at"]
+
+    def __str__(self):
+        return f"{self.task.title} - {self.original_name}"

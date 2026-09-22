@@ -28,6 +28,11 @@ function Projects() {
   const [recurringTaskError, setRecurringTaskError] = useState("");
   const [showRecurringTaskForm, setShowRecurringTaskForm] = useState(false);
 
+  const [taskLabels, setTaskLabels] = useState([]);
+  const [labelAssignments, setLabelAssignments] = useState([]);
+  const [labelSaving, setLabelSaving] = useState(false);
+  const [labelError, setLabelError] = useState("");
+
   const [recurringTaskForm, setRecurringTaskForm] = useState({
     project: "",
     title: "",
@@ -99,6 +104,14 @@ function Projects() {
   const [commentSaving, setCommentSaving] = useState(false);
   const [commentError, setCommentError] = useState("");
   const [showCommentForm, setShowCommentForm] = useState(null);
+  const [attachments, setAttachments] = useState([]);
+  const [attachmentSaving, setAttachmentSaving] = useState(false);
+  const [attachmentError, setAttachmentError] = useState("");
+  const [showAttachmentForm, setShowAttachmentForm] = useState(null);
+  const [checklistItems, setChecklistItems] = useState([]);
+  const [checklistSaving, setChecklistSaving] = useState(false);
+  const [checklistError, setChecklistError] = useState("");
+  const [checklistTitle, setChecklistTitle] = useState("");
 
   const [commentForm, setCommentForm] = useState({
     task: "",
@@ -185,6 +198,38 @@ function Projects() {
       );
     } finally {
       setRecurringTaskSaving(false);
+    }
+  };
+
+
+
+  const loadTaskLabels = async () => {
+    try {
+      const response = await api.get(
+        "projects/labels/"
+      );
+
+      setTaskLabels(response.data);
+    } catch (err) {
+      console.error(
+        "Load task labels error:",
+        err
+      );
+    }
+  };
+
+  const loadLabelAssignments = async () => {
+    try {
+      const response = await api.get(
+        "projects/label-assignments/"
+      );
+
+      setLabelAssignments(response.data);
+    } catch (err) {
+      console.error(
+        "Load label assignments error:",
+        err
+      );
     }
   };
 
@@ -313,6 +358,148 @@ function Projects() {
     }
   };
 
+  const loadAttachments = async () => {
+    try {
+        const response = await api.get("projects/attachments/");
+        setAttachments(response.data);
+      } catch (err) {
+        console.error("Load attachments error:", err);
+      }
+    };
+
+  const loadChecklistItems = async () => {
+    try {
+      const response = await api.get(
+        "projects/checklist/"
+      );
+      setChecklistItems(response.data);
+    } catch (err) {
+      console.error(
+        "Load checklist items error:",
+        err
+      );
+    }
+  };
+
+
+  const getTaskChecklistItems = (taskId) => {
+    return checklistItems.filter(
+      (item) => Number(item.task) === Number(taskId)
+    );
+  };
+
+  const getChecklistProgress = (taskId) => {
+    const items = getTaskChecklistItems(taskId);
+
+    if (items.length === 0) {
+      return 0;
+    }
+
+    const completed = items.filter(
+      (item) => item.is_completed
+    ).length;
+
+    return Math.round(
+      (completed / items.length) * 100
+    );
+  };
+
+
+  const handleChecklistToggle = async (item) => {
+    try {
+      setChecklistError("");
+
+      const response = await api.patch(
+        `projects/checklist/${item.id}/`,
+        {
+          is_completed: !item.is_completed,
+        }
+      );
+
+      setChecklistItems((currentItems) =>
+        currentItems.map((currentItem) =>
+          currentItem.id === item.id
+            ? response.data
+            : currentItem
+        )
+      );
+    } catch (err) {
+      console.error(
+        "Checklist toggle error:",
+        err
+      );
+
+      setChecklistError(
+        "Unable to update checklist item."
+      );
+    }
+  };
+
+
+  const handleDeleteChecklistItem = async (itemId) => {
+    try {
+      setChecklistError("");
+
+      await api.delete(
+        `projects/checklist/${itemId}/`
+      );
+
+      setChecklistItems((currentItems) =>
+        currentItems.filter(
+          (item) => item.id !== itemId
+        )
+      );
+    } catch (err) {
+      console.error(
+        "Delete checklist item error:",
+        err
+      );
+
+      setChecklistError(
+        "Unable to delete checklist item."
+      );
+    }
+  };
+
+
+
+  const handleAddChecklistItem = async (taskId) => {
+    const title = checklistTitle.trim();
+
+    if (!title) {
+      setChecklistError("Please enter a checklist item.");
+      return;
+    }
+
+    try {
+      setChecklistSaving(true);
+      setChecklistError("");
+
+      await api.post(
+        "projects/checklist/",
+        {
+          task: taskId,
+          title,
+        }
+      );
+
+      setChecklistTitle("");
+      await loadChecklistItems();
+    } catch (err) {
+      console.error(
+        "Add checklist item error:",
+        err
+      );
+
+      setChecklistError(
+        "Unable to add checklist item."
+      );
+    } finally {
+      setChecklistSaving(false);
+    }
+  };
+
+
   // ==========================================
   // INITIAL LOAD
   // ==========================================
@@ -328,6 +515,10 @@ function Projects() {
         loadRecurringTasks(),
         loadTimeEntries(),
         loadComments(),
+        loadAttachments(),
+        loadChecklistItems(),
+        loadTaskLabels(),
+        loadLabelAssignments(),
       ]);
 
       setLoading(false);
@@ -1010,6 +1201,117 @@ function Projects() {
       setCommentSaving(false);
     }
   };
+
+
+
+  const getTaskAttachments = (taskId) => {
+    return attachments.filter(
+      (item) => Number(item.task) === Number(taskId)
+    );
+  };
+
+  const openAttachmentForm = (taskId) => {
+    setAttachmentError("");
+    setShowAttachmentForm(taskId);
+  };
+
+  const closeAttachmentForm = () => {
+    setShowAttachmentForm(null);
+    setAttachmentError("");
+  };
+
+  const formatFileSize = (bytes) => {
+    if (!bytes) {
+      return "0 B";
+    }
+
+    if (bytes < 1024) {
+      return `${bytes} B`;
+    }
+
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    if (bytes < 1024 * 1024 * 1024) {
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  };
+
+  const handleAttachmentChange = async (event, taskId) => {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    setAttachmentError("");
+
+    try {
+      setAttachmentSaving(true);
+
+      const formData = new FormData();
+      formData.append("task", taskId);
+      formData.append("file", file);
+
+      await api.post(
+        "projects/attachments/",
+        formData
+      );
+
+      await loadAttachments();
+      event.target.value = "";
+      closeAttachmentForm();
+    } catch (err) {
+      console.error("Upload attachment error:", err);
+
+      const data = err.response?.data;
+
+      if (typeof data === "object" && data !== null) {
+        const messages = Object.entries(data)
+          .map(([field, message]) => {
+            const text = Array.isArray(message)
+              ? message.join(", ")
+              : message;
+
+            return `${field}: ${text}`;
+          })
+          .join(" | ");
+
+        setAttachmentError(
+          messages || "Unable to upload attachment."
+        );
+      } else {
+        setAttachmentError(
+          "Unable to upload attachment."
+        );
+      }
+    } finally {
+      setAttachmentSaving(false);
+    }
+  };
+
+
+
+  const getTaskLabels = (taskId) => {
+    const assignments = labelAssignments.filter(
+      (assignment) =>
+        Number(assignment.task) === Number(taskId)
+    );
+  
+    return assignments
+      .map((assignment) =>
+        taskLabels.find(
+          (label) =>
+            Number(label.id) ===
+            Number(assignment.label)
+        )
+      )
+      .filter(Boolean);
+  };
+
 
   // ==========================================
   // LOADING
@@ -2373,6 +2675,23 @@ function Projects() {
 
 
                                                 {/* ==================================
+                                                    TASK LABELS
+                                                =================================== */}
+                                                {getTaskLabels(task.id).length > 0 && (
+                                                  <div className="task-labels">
+                                                    {getTaskLabels(task.id).map((label) => (
+                                                      <span
+                                                        className="task-label"
+                                                        key={label.id}
+                                                      >
+                                                        🏷️ {label.name}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                )}
+
+
+                                                {/* ==================================
                                                     TIME TRACKING
                                                 =================================== */}
                                                 <div className="task-time-tracking">
@@ -2507,6 +2826,108 @@ function Projects() {
                                                   )}
                                                 </div>
 
+
+                                                <div className="task-checklist">
+                                                  <div className="task-checklist-header">
+                                                    <div>
+                                                      <h6>☑️ Checklist</h6>
+                                                      <span>
+                                                        {
+                                                          getTaskChecklistItems(task.id).filter(
+                                                            (item) => item.is_completed
+                                                          ).length
+                                                        }{" "}
+                                                        / {getTaskChecklistItems(task.id).length} completed
+                                                      </span>
+                                                    </div>
+                                                      
+                                                    <span className="checklist-progress">
+                                                      {getChecklistProgress(task.id)}%
+                                                    </span>
+                                                  </div>
+
+
+                                                  <div className="checklist-add-form">
+                                                    <input
+                                                      type="text"
+                                                      value={checklistTitle}
+                                                      onChange={(event) =>
+                                                        setChecklistTitle(event.target.value)
+                                                      }
+                                                      placeholder="Add a checklist item..."
+                                                      disabled={checklistSaving}
+                                                      onKeyDown={(event) => {
+                                                        if (event.key === "Enter") {
+                                                          handleAddChecklistItem(task.id);
+                                                        }
+                                                      }}
+                                                    />
+
+                                                    <button
+                                                      type="button"
+                                                      className="secondary-button"
+                                                      onClick={() =>
+                                                        handleAddChecklistItem(task.id)
+                                                      }
+                                                      disabled={checklistSaving}
+                                                    >
+                                                      {checklistSaving ? "Adding..." : "Add"}
+                                                    </button>
+                                                  </div>
+                                                    
+                                                  {checklistError && (
+                                                    <div className="dashboard-error">
+                                                      {checklistError}
+                                                    </div>
+                                                  )}
+                                                      
+                                                  {getTaskChecklistItems(task.id).length === 0 ? (
+                                                    <div className="no-checklist">
+                                                      No checklist items yet.
+                                                    </div>
+                                                  ) : (
+                                                    <div className="checklist-list">
+                                                      {getTaskChecklistItems(task.id).map((item) => (
+                                                        <div
+                                                          className="checklist-item"
+                                                          key={item.id}
+                                                        >
+                                                          <label className="checklist-item-content">
+                                                            <input
+                                                              type="checkbox"
+                                                              checked={item.is_completed}
+                                                              onChange={() =>
+                                                                handleChecklistToggle(item)
+                                                              }
+                                                            />
+                                                        
+                                                            <span
+                                                              className={
+                                                                item.is_completed
+                                                                  ? "checklist-item-completed"
+                                                                  : ""
+                                                              }
+                                                            >
+                                                              {item.title}
+                                                            </span>
+                                                          </label>
+                                                            
+                                                          <button
+                                                            type="button"
+                                                            className="checklist-delete-button"
+                                                            onClick={() =>
+                                                              handleDeleteChecklistItem(item.id)
+                                                            }
+                                                            title="Delete checklist item"
+                                                          >
+                                                            🗑️
+                                                          </button>
+                                                        </div>
+                                                      ))}
+                                                    </div>
+                                                  )}
+                                                </div>
+
                                                 {/* ==================================
                                                     COMMENTS
                                                 =================================== */}
@@ -2613,6 +3034,112 @@ function Projects() {
                                                       )}
                                                     </div>
                                                   )}
+
+
+                                                  <div className="task-attachments">
+                                                    <div className="task-attachments-header">
+                                                      <div>
+                                                        <h6>📎 Attachments</h6>
+                                                        <span>
+                                                          {getTaskAttachments(task.id).length} file
+                                                          {getTaskAttachments(task.id).length !== 1 ? "s" : ""}
+                                                        </span>
+                                                      </div>
+
+                                                      <button
+                                                        type="button"
+                                                        className="secondary-button"
+                                                        onClick={() =>
+                                                          showAttachmentForm === task.id
+                                                            ? closeAttachmentForm()
+                                                            : openAttachmentForm(task.id)
+                                                        }
+                                                      >
+                                                        {showAttachmentForm === task.id
+                                                          ? "✕ Close"
+                                                          : "+ Add Attachment"}
+                                                      </button>
+                                                    </div>
+                                                        
+                                                    {showAttachmentForm === task.id && (
+                                                      <div className="attachment-form">
+                                                        {attachmentError && (
+                                                          <div className="dashboard-error">
+                                                            {attachmentError}
+                                                          </div>
+                                                        )}
+
+                                                        <div className="form-group">
+                                                          <label>Select File</label>
+                                                      
+                                                          <input
+                                                            type="file"
+                                                            onChange={(event) =>
+                                                              handleAttachmentChange(event, task.id)
+                                                            }
+                                                            disabled={attachmentSaving}
+                                                          />
+
+                                                          <small>
+                                                            Select a file to upload to this task.
+                                                          </small>
+                                                        </div>
+                                                          
+                                                        {attachmentSaving && (
+                                                          <div className="attachment-uploading">
+                                                            Uploading file...
+                                                          </div>
+                                                        )}
+                                                      </div>
+                                                    )}
+
+                                                    {getTaskAttachments(task.id).length === 0 ? (
+                                                      <div className="no-attachments">
+                                                        No attachments yet.
+                                                      </div>
+                                                    ) : (
+                                                      <div className="attachment-list">
+                                                        {getTaskAttachments(task.id).map((item) => (
+                                                          <div
+                                                            className="attachment-item"
+                                                            key={item.id}
+                                                          >
+                                                            <div className="attachment-item-main">
+                                                              <div className="attachment-file-icon">
+                                                                📄
+                                                              </div>
+                                                        
+                                                              <div className="attachment-file-info">
+                                                                <a
+                                                                  href={item.file}
+                                                                  target="_blank"
+                                                                  rel="noreferrer"
+                                                                >
+                                                                  {item.original_name}
+                                                                </a>
+                                                        
+                                                                <span>
+                                                                  {formatFileSize(item.file_size)}
+                                                                  {" • "}
+                                                                  Uploaded by{" "}
+                                                                  {item.uploaded_by_name || "Unknown user"}
+                                                                </span>
+                                                              </div>
+                                                            </div>
+                                                        
+                                                            <a
+                                                              href={item.file}
+                                                              target="_blank"
+                                                              rel="noreferrer"
+                                                              className="attachment-open-button"
+                                                            >
+                                                              Open
+                                                            </a>
+                                                          </div>
+                                                        ))}
+                                                      </div>
+                                                    )}
+                                                  </div>
                                                 </div>
 
                                               </div>

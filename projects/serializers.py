@@ -13,6 +13,8 @@ from .models import (
     TaskTimeEntry,
     Milestone,
     TaskComment,
+    TaskAttachment,
+    TaskChecklistItem,
 )
 
 
@@ -68,6 +70,41 @@ class TaskSerializer(serializers.ModelSerializer):
     class Meta:
         model = Task
         fields = "__all__"
+
+class TaskChecklistItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskChecklistItem
+        fields = [
+            "id",
+            "task",
+            "title",
+            "is_completed",
+            "created_at",
+        ]
+        read_only_fields = [
+            "created_at",
+        ]
+
+
+class TaskLabelSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskLabel
+        fields = [
+            "id",
+            "name",
+        ]
+
+
+class TaskLabelAssignmentSerializer(
+    serializers.ModelSerializer
+):
+    class Meta:
+        model = TaskLabelAssignment
+        fields = [
+            "id",
+            "task",
+            "label",
+        ]
 
 
 class RecurringTaskSerializer(serializers.ModelSerializer):
@@ -329,3 +366,47 @@ class TaskCommentSerializer(serializers.ModelSerializer):
             return f"{employee.first_name} {employee.last_name}".strip()
 
         return obj.user.username
+
+
+class TaskAttachmentSerializer(serializers.ModelSerializer):
+    task_title = serializers.CharField(
+        source="task.title",
+        read_only=True,
+    )
+    uploaded_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TaskAttachment
+        fields = [
+            "id",
+            "task",
+            "task_title",
+            "uploaded_by",
+            "uploaded_by_name",
+            "file",
+            "original_name",
+            "file_size",
+            "uploaded_at",
+        ]
+        read_only_fields = [
+            "uploaded_by",
+            "original_name",
+            "file_size",
+            "uploaded_at",
+        ]
+
+    def get_uploaded_by_name(self, obj):
+        employee = getattr(
+            obj.uploaded_by,
+            "employee_profile",
+            None,
+        )
+
+        if employee:
+            return f"{employee.first_name} {employee.last_name}".strip()
+
+        return obj.uploaded_by.username
+
+
+
+    

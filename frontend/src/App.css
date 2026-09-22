@@ -2375,3 +2375,347 @@ input {
     gap: 5px;
   }
 }
+
+/* ==========================================
+   TASK ATTACHMENTS
+========================================== */
+
+.task-attachments {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.task-attachments-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-attachments-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.task-attachments-header h6 {
+  margin: 0;
+  font-size: 13px;
+  color: #334155;
+}
+
+.task-attachments-header span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.attachment-form {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.attachment-form input[type="file"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 13px;
+}
+
+.attachment-form small {
+  display: block;
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.attachment-uploading {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #4f46e5;
+  font-weight: 600;
+}
+
+.attachment-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.attachment-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #ffffff;
+}
+
+.attachment-item-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.attachment-file-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+
+.attachment-file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.attachment-file-info a {
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.attachment-file-info a:hover {
+  text-decoration: underline;
+}
+
+.attachment-file-info span {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.attachment-open-button {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.attachment-open-button:hover {
+  background: #cbd5e1;
+}
+
+.no-attachments {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 7px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .task-attachments-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .attachment-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .attachment-open-button {
+    align-self: flex-end;
+  }
+}
+
+
+.task-checklist {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.task-checklist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-checklist-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.task-checklist-header h6 {
+  margin: 0;
+  font-size: 13px;
+  color: #334155;
+}
+
+.task-checklist-header span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.checklist-progress {
+  font-size: 12px !important;
+  font-weight: 700;
+  color: #4f46e5 !important;
+}
+
+.checklist-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.checklist-item input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.checklist-item span {
+  font-size: 12px;
+  color: #334155;
+}
+
+.checklist-item-completed {
+  color: #94a3b8 !important;
+  text-decoration: line-through;
+}
+
+.no-checklist {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 7px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+
+
+.checklist-add-form {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.checklist-add-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.checklist-add-form input:focus {
+  outline: none;
+  border-color: #6366f1;
+}
+
+.checklist-add-form button {
+  flex-shrink: 0;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #ffffff;
+}
+
+.checklist-item-content {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+}
+
+.checklist-item-content input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.checklist-item-content span {
+  font-size: 12px;
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+
+.checklist-delete-button {
+  border: none;
+  background: transparent;
+  padding: 4px 6px;
+  cursor: pointer;
+  font-size: 13px;
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.checklist-delete-button:hover {
+  opacity: 1;
+}
+
+
+.task-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.task-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 11px;
+  font-weight: 600;
+}

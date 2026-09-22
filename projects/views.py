@@ -12,6 +12,7 @@ from .models import (
     TaskLabelAssignment,
     TaskTimeEntry,
     TaskComment,
+    TaskAttachment,
 )
 from .serializers import (
     ProjectSerializer,
@@ -24,6 +25,7 @@ from .serializers import (
     TaskLabelAssignmentSerializer,
     TaskTimeEntrySerializer,
     TaskCommentSerializer,
+    TaskAttachmentSerializer,
 )
 
 
@@ -274,3 +276,90 @@ class TaskCommentListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+
+class TaskAttachmentListCreateView(generics.ListCreateAPIView):
+    serializer_class = TaskAttachmentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        task_id = self.request.query_params.get("task")
+        project_id = self.request.query_params.get("project")
+
+        queryset = TaskAttachment.objects.select_related(
+            "task",
+            "uploaded_by",
+        )
+
+        if task_id:
+            queryset = queryset.filter(task_id=task_id)
+
+        if project_id:
+            queryset = queryset.filter(
+                task__project_id=project_id
+            )
+
+        return queryset
+
+    def perform_create(self, serializer):
+        uploaded_file = self.request.FILES.get("file")
+
+        serializer.save(
+            uploaded_by=self.request.user,
+            original_name=uploaded_file.name if uploaded_file else "",
+            file_size=uploaded_file.size if uploaded_file else 0,
+        )
+
+class TaskChecklistListCreateView(generics.ListCreateAPIView):
+    serializer_class = TaskChecklistItemSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        task_id = self.request.query_params.get("task")
+
+        queryset = TaskChecklistItem.objects.select_related("task")
+
+        if task_id:
+            queryset = queryset.filter(task_id=task_id)
+
+        return queryset
+
+class TaskChecklistDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = TaskChecklistItem.objects.all()
+    serializer_class = TaskChecklistItemSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskLabelListCreateView(generics.ListCreateAPIView):
+    queryset = TaskLabel.objects.all().order_by("name")
+    serializer_class = TaskLabelSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+class TaskLabelAssignmentListCreateView(generics.ListCreateAPIView):
+    serializer_class = TaskLabelAssignmentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        task_id = self.request.query_params.get("task")
+
+        queryset = TaskLabelAssignment.objects.select_related(
+            "task",
+            "label",
+        )
+
+        if task_id:
+            queryset = queryset.filter(task_id=task_id)
+
+        return queryset
+
+
+class TaskLabelAssignmentDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    queryset = TaskLabelAssignment.objects.select_related(
+        "task",
+        "label",
+    )
+    serializer_class = TaskLabelAssignmentSerializer
+    permission_classes = [permissions.IsAuthenticated]
