@@ -17,7 +17,7 @@ class ProjectAdmin(admin.ModelAdmin):
     list_display = (
         "code",
         "name",
-        "client_name",
+        "client",
         "status",
         "progress",
         "deadline",

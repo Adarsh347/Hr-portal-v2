@@ -1,18 +1,17 @@
 from django.urls import path
 
 from .views import (
+    MentionableUserListView,
     ProjectListCreateView,
     ProjectDetailView,
     MilestoneListCreateView,
     MilestoneDetailView,
-    TaskChecklistDetailView,
-    TaskCommentListCreateView,
     TaskListCreateView,
     TaskDetailView,
     RecurringTaskListCreateView,
     RecurringTaskDetailView,
-    TaskChecklistItemListCreateView,
-    TaskChecklistItemDetailView,
+    TaskChecklistListCreateView,
+    TaskChecklistDetailView,
     TaskLabelListCreateView,
     TaskLabelDetailView,
     TaskLabelAssignmentListCreateView,
@@ -20,30 +19,59 @@ from .views import (
     TaskTimeEntryListCreateView,
     TaskTimeEntryDetailView,
     ProjectTeamMemberListView,
+    TaskCommentListCreateView,
+    TaskCommentMentionListCreateView,
+    TaskCommentMentionDetailView,
     TaskAttachmentListCreateView,
-    TaskChecklistListCreateView,
-    TaskChecklistDetailView,
+    MentionableUserListView,
+    NotificationListView,
+    NotificationDetailView,
+    NotificationMarkAllReadView,
 )
 
 
 urlpatterns = [
-    path("", ProjectListCreateView.as_view(), name="project-list"),
-    path("<int:pk>/", ProjectDetailView.as_view(), name="project-detail"),
+    # Projects
+    path(
+        "",
+        ProjectListCreateView.as_view(),
+        name="project-list",
+    ),
+    path(
+        "<int:pk>/",
+        ProjectDetailView.as_view(),
+        name="project-detail",
+    ),
 
-    path("milestones/", MilestoneListCreateView.as_view(), name="milestone-list"),
+    # Milestones
+    path(
+        "milestones/",
+        MilestoneListCreateView.as_view(),
+        name="milestone-list-create",
+    ),
     path(
         "milestones/<int:pk>/",
         MilestoneDetailView.as_view(),
         name="milestone-detail",
     ),
 
-    path("tasks/", TaskListCreateView.as_view(), name="task-list"),
-    path("tasks/<int:pk>/", TaskDetailView.as_view(), name="task-detail"),
+    # Tasks
+    path(
+        "tasks/",
+        TaskListCreateView.as_view(),
+        name="task-list-create",
+    ),
+    path(
+        "tasks/<int:pk>/",
+        TaskDetailView.as_view(),
+        name="task-detail",
+    ),
 
+    # Recurring Tasks
     path(
         "recurring-tasks/",
         RecurringTaskListCreateView.as_view(),
-        name="recurring-task-list",
+        name="recurring-task-list-create",
     ),
     path(
         "recurring-tasks/<int:pk>/",
@@ -51,80 +79,81 @@ urlpatterns = [
         name="recurring-task-detail",
     ),
 
+    # Checklist
     path(
         "checklist/",
-        TaskChecklistItemListCreateView.as_view(),
-        name="checklist-list",
+        TaskChecklistListCreateView.as_view(),
+        name="task-checklist-list-create",
     ),
     path(
         "checklist/<int:pk>/",
-        TaskChecklistItemDetailView.as_view(),
-        name="checklist-detail",
+        TaskChecklistDetailView.as_view(),
+        name="task-checklist-detail",
     ),
 
-    path("labels/", TaskLabelListCreateView.as_view(), name="label-list"),
+    # Labels
+    path(
+        "labels/",
+        TaskLabelListCreateView.as_view(),
+        name="task-label-list-create",
+    ),
     path(
         "labels/<int:pk>/",
         TaskLabelDetailView.as_view(),
-        name="label-detail",
+        name="task-label-detail",
     ),
 
+    # Label Assignments
     path(
         "label-assignments/",
         TaskLabelAssignmentListCreateView.as_view(),
-        name="label-assignment-list",
+        name="task-label-assignment-list-create",
     ),
     path(
         "label-assignments/<int:pk>/",
         TaskLabelAssignmentDetailView.as_view(),
-        name="label-assignment-detail",
+        name="task-label-assignment-detail",
     ),
 
-    path(
-        "time-entries/",
-        TaskTimeEntryListCreateView.as_view(),
-        name="time-entry-list",
-    ),
-    path(
-        "time-entries/<int:pk>/",
-        TaskTimeEntryDetailView.as_view(),
-        name="time-entry-detail",
-    ),
-    path(
-        "team-members/",
-        ProjectTeamMemberListView.as_view(),
-        name="project-team-members",
-    ),
-    path(
-        "milestones/",
-        MilestoneListCreateView.as_view(),
-        name="milestone-list-create",
-    ),
-
-    path(
-        "tasks/",
-        TaskListCreateView.as_view(),
-        name="task-list-create",
-    ),
-
-    path(
-        "recurring-tasks/",
-        RecurringTaskListCreateView.as_view(),
-        name="recurring-task-list-create",
-    ),
-
+    # Time Entries
     path(
         "time-entries/",
         TaskTimeEntryListCreateView.as_view(),
         name="task-time-entry-list-create",
     ),
+    path(
+        "time-entries/<int:pk>/",
+        TaskTimeEntryDetailView.as_view(),
+        name="task-time-entry-detail",
+    ),
 
+    # Team Members
+    path(
+        "team-members/",
+        ProjectTeamMemberListView.as_view(),
+        name="project-team-members",
+    ),
+
+    # Comments
     path(
         "comments/",
         TaskCommentListCreateView.as_view(),
         name="task-comment-list-create",
     ),
 
+    # Comment Mentions
+    path(
+        "comment-mentions/",
+        TaskCommentMentionListCreateView.as_view(),
+        name="task-comment-mention-list-create",
+    ),
+    path(
+        "comment-mentions/<int:pk>/",
+        TaskCommentMentionDetailView.as_view(),
+        name="task-comment-mention-detail",
+    ),
+
+    # Attachments
     path(
         "attachments/",
         TaskAttachmentListCreateView.as_view(),
@@ -132,31 +161,26 @@ urlpatterns = [
     ),
 
     path(
-        "checklist/",
-        TaskChecklistListCreateView.as_view(),
-        name="task-checklist-list-create",
+        "mentionable-users/",
+        MentionableUserListView.as_view(),
+        name="mentionable-user-list",
     ),
 
     path(
-        "checklist/<int:pk>/",
-        TaskChecklistDetailView.as_view(),
-        name="task-checklist-detail",
+        "notifications/",
+        NotificationListView.as_view(),
+        name="notification-list",
+    ),
+
+        path(
+        "notifications/mark-all-read/",
+        NotificationMarkAllReadView.as_view(),
+        name="notification-mark-all-read",
+    ),
+
+    path(
+        "notifications/<int:pk>/",
+        NotificationDetailView.as_view(),
+        name="notification-detail",
     ),
 ]
-
-
-path(
-    "labels/",
-    TaskLabelListCreateView.as_view(),
-    name="task-label-list-create",
-),
-path(
-    "label-assignments/",
-    TaskLabelAssignmentListCreateView.as_view(),
-    name="task-label-assignment-list-create",
-),
-path(
-    "label-assignments/<int:pk>/",
-    TaskLabelAssignmentDetailView.as_view(),
-    name="task-label-assignment-detail",
-),

@@ -105,6 +105,10 @@ function Projects() {
   // ==========================================
   const [comments, setComments] = useState([]);
   const [commentSaving, setCommentSaving] = useState(false);
+  const [mentionableUsers, setMentionableUsers] = useState([]);
+  const [mentionSearch, setMentionSearch] = useState("");
+  const [showMentionSuggestions, setShowMentionSuggestions] = useState(false);
+  const [selectedMentions, setSelectedMentions] = useState([]);
   const [commentError, setCommentError] = useState("");
   const [showCommentForm, setShowCommentForm] = useState(null);
   const [attachments, setAttachments] = useState([]);
@@ -381,6 +385,19 @@ function Projects() {
         "Load checklist items error:",
         err
       );
+    }
+  };
+
+  const loadMentionableUsers = async (search = "") => {
+    try {
+      const response = await api.get(
+        `projects/mentionable-users/?search=${encodeURIComponent(search)}`
+      );
+
+      setMentionableUsers(response.data);
+    } catch (err) {
+      console.error("Load mentionable users error:", err);
+      setMentionableUsers([]);
     }
   };
 
@@ -1265,56 +1282,84 @@ function Projects() {
   };
 
   const handleCreateComment = async (event) => {
-    event.preventDefault();
+  event.preventDefault();
 
-    setCommentError("");
+  setCommentError("");
 
-    if (!commentForm.comment.trim()) {
-      setCommentError("Comment cannot be empty.");
-      return;
-    }
+  if (!commentForm.comment.trim()) {
+    setCommentError("Comment cannot be empty.");
+    return;
+  }
 
-    try {
-      setCommentSaving(true);
+  try {
+    setCommentSaving(true);
 
-      await api.post("projects/comments/", {
+    const response = await api.post(
+      "projects/comments/",
+      {
         task: Number(commentForm.task),
         comment: commentForm.comment.trim(),
-      });
+      }
+    );
 
-      await loadComments();
-      closeCommentForm();
-    } catch (err) {
-      console.error("Create comment error:", err);
+    const createdComment = response.data;
 
-      const data = err.response?.data;
-
-      if (
-        typeof data === "object" &&
-        data !== null
-      ) {
-        const messages = Object.entries(data)
-          .map(([field, message]) => {
-            const text = Array.isArray(message)
-              ? message.join(", ")
-              : message;
-
-            return `${field}: ${text}`;
-          })
-          .join(" | ");
-
-        setCommentError(
-          messages || "Unable to create comment."
+    // Create mention records
+    for (const mentionedUser of selectedMentions) {
+      try {
+        await api.post(
+          "projects/comment-mentions/",
+          {
+            comment: createdComment.id,
+            mentioned_user: mentionedUser.id,
+          }
         );
-      } else {
-        setCommentError(
-          "Unable to create comment."
+      } catch (mentionError) {
+        console.error(
+          "Create comment mention error:",
+          mentionError
         );
       }
-    } finally {
-      setCommentSaving(false);
     }
-  };
+
+    await loadComments();
+
+    setSelectedMentions([]);
+    setMentionSearch("");
+    setShowMentionSuggestions(false);
+
+    closeCommentForm();
+  } catch (err) {
+    console.error("Create comment error:", err);
+
+    const data = err.response?.data;
+
+    if (
+      typeof data === "object" &&
+      data !== null
+    ) {
+      const messages = Object.entries(data)
+        .map(([field, message]) => {
+          const text = Array.isArray(message)
+            ? message.join(", ")
+            : message;
+
+          return `${field}: ${text}`;
+        })
+        .join(" | ");
+
+      setCommentError(
+        messages || "Unable to create comment."
+      );
+    } else {
+      setCommentError(
+        "Unable to create comment."
+      );
+    }
+  } finally {
+    setCommentSaving(false);
+  }
+};
 
 
 
@@ -1404,6 +1449,30 @@ function Projects() {
       }
     } finally {
       setAttachmentSaving(false);
+    }
+  };
+
+
+  const handleCommentChangeWithMention = (event) => {
+    const value = event.target.value;
+
+    handleCommentChange(event);
+
+    const cursorPosition = event.target.selectionStart;
+    const textBeforeCursor = value.slice(0, cursorPosition);
+
+    const match = textBeforeCursor.match(/@([a-zA-Z0-9_]*)$/);
+
+    if (match) {
+      const search = match[1];
+
+      setMentionSearch(search);
+      setShowMentionSuggestions(true);
+
+      loadMentionableUsers(search);
+    } else {
+      setMentionSearch("");
+      setShowMentionSuggestions(false);
     }
   };
 
@@ -3223,11 +3292,65 @@ function Projects() {
                                                         <textarea
                                                           name="comment"
                                                           value={commentForm.comment}
-                                                          onChange={handleCommentChange}
+                                                          onChange={handleCommentChangeWithMention}
                                                           rows="3"
                                                           placeholder="Write a comment..."
                                                           required
                                                         />
+                                                        {showMentionSuggestions && mentionableUsers.length > 0 && (
+                                                          <div className="mention-suggestions">
+                                                            {mentionableUsers.map((user) => (
+                                                              <button
+                                                                type="button"
+                                                                key={user.id}
+                                                                className="mention-suggestion"
+                                                                onClick={() => {
+                                                                  const value = commentForm.comment;
+                                                                  const cursorPosition =
+                                                                    document.activeElement?.selectionStart ??
+                                                                    value.length;
+                                                                
+                                                                  const textBeforeCursor =
+                                                                    value.slice(0, cursorPosition);
+                                                                
+                                                                  const textAfterCursor =
+                                                                    value.slice(cursorPosition);
+                                                                
+                                                                  const updatedBeforeCursor =
+                                                                    textBeforeCursor.replace(
+                                                                      /@([a-zA-Z0-9_]*)$/,
+                                                                      `@${user.username} `
+                                                                    );
+                                                                  
+                                                                  const updatedComment =
+                                                                    updatedBeforeCursor + textAfterCursor;
+                                                                  
+                                                                  setCommentForm((current) => ({
+                                                                    ...current,
+                                                                    comment: updatedComment,
+                                                                  }));
+                                                                
+                                                                  setSelectedMentions((current) => {
+                                                                    if (current.some((item) => item.id === user.id)) {
+                                                                      return current;
+                                                                    }
+                                                                  
+                                                                    return [...current, user];
+                                                                  });
+                                                                
+                                                                  setMentionSearch("");
+                                                                  setShowMentionSuggestions(false);
+                                                                }}
+                                                              >
+                                                                <strong>@{user.username}</strong>
+                                                              
+                                                                <span>
+                                                                  {user.name}
+                                                                </span>
+                                                              </button>
+                                                            ))}
+                                                          </div>
+                                                        )}
                                                       </div>
 
                                                       <div className="form-actions">

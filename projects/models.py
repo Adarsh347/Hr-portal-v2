@@ -14,7 +14,7 @@ class Project(models.Model):
     code = models.CharField(max_length=50, unique=True)
     description = models.TextField(blank=True)
 
-    client_name = models.CharField(max_length=200, blank=True)
+    client = models.ForeignKey("Client", on_delete=models.SET_NULL, null=True, blank=True, related_name="projects",)
     start_date = models.DateField(null=True, blank=True)
     deadline = models.DateField(null=True, blank=True)
 
@@ -335,3 +335,102 @@ class TaskAttachment(models.Model):
 
     def __str__(self):
         return f"{self.task.title} - {self.original_name}"
+
+
+
+class TaskCommentMention(models.Model):
+    comment = models.ForeignKey(
+        TaskComment,
+        on_delete=models.CASCADE,
+        related_name="mentions",
+    )
+    mentioned_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="task_comment_mentions",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["comment", "mentioned_user"],
+                name="unique_task_comment_mention",
+            )
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.mentioned_user.username} "
+            f"mentioned in comment {self.comment_id}"
+        )
+
+
+
+class Notification(models.Model):
+    class NotificationType(models.TextChoices):
+        MENTION = "MENTION", "Mention"
+        COMMENT = "COMMENT", "Comment"
+        TASK = "TASK", "Task"
+        PROJECT = "PROJECT", "Project"
+        SYSTEM = "SYSTEM", "System"
+
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+
+    notification_type = models.CharField(
+        max_length=20,
+        choices=NotificationType.choices,
+        default=NotificationType.SYSTEM,
+    )
+
+    title = models.CharField(max_length=255)
+
+    message = models.TextField()
+
+    task = models.ForeignKey(
+        Task,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="notifications",
+    )
+
+    comment = models.ForeignKey(
+        TaskComment,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="notifications",
+    )
+
+    is_read = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.recipient.username} - {self.title}"
+
+
+
+class Client(models.Model):
+    name = models.CharField(max_length=200)
+    company = models.CharField(max_length=200, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    address = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.company or self.name

@@ -2808,3 +2808,39 @@ input {
 .task-label-select-row button {
   flex-shrink: 0;
 }
+
+
+.mention-suggestions {
+  margin-top: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.mention-suggestion {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: none;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mention-suggestion:hover {
+  background: #f8fafc;
+}
+
+.mention-suggestion strong {
+  color: #4338ca;
+  font-size: 12px;
+}
+
+.mention-suggestion span {
+  color: #64748b;
+  font-size: 11px;
+}

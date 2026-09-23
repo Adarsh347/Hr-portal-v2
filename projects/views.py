@@ -1,5 +1,9 @@
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, serializers
 from employees.models import Employee
+from accounts.models import User
+from django.db.models import Q
+from rest_framework.response import Response
+
 
 
 from .models import (
@@ -13,6 +17,8 @@ from .models import (
     TaskTimeEntry,
     TaskComment,
     TaskAttachment,
+    TaskCommentMention,
+    Notification,
 )
 from .serializers import (
     ProjectSerializer,
@@ -26,6 +32,8 @@ from .serializers import (
     TaskTimeEntrySerializer,
     TaskCommentSerializer,
     TaskAttachmentSerializer,
+    TaskCommentMentionSerializer,
+    NotificationSerializer,
 )
 
 
@@ -363,3 +371,132 @@ class TaskLabelAssignmentDetailView(
     )
     serializer_class = TaskLabelAssignmentSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+class TaskCommentMentionListCreateView(
+    generics.ListCreateAPIView
+):
+    serializer_class = TaskCommentMentionSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        comment_id = self.request.query_params.get("comment")
+
+        queryset = TaskCommentMention.objects.select_related(
+            "comment",
+            "comment__task",
+            "mentioned_user",
+        )
+
+        if comment_id:
+            queryset = queryset.filter(
+                comment_id=comment_id
+            )
+
+        return queryset
+
+    def perform_create(self, serializer):
+        mention = serializer.save()
+
+        comment = mention.comment
+        task = comment.task
+        mentioned_user = mention.mentioned_user
+
+        Notification.objects.create(
+            recipient=mentioned_user,
+            notification_type=Notification.NotificationType.MENTION,
+            title="You were mentioned",
+            message=(
+                f"{self.request.user.username} "
+                f"mentioned you in a comment on "
+                f'"{task.title}"'
+            ),
+            task=task,
+            comment=comment,
+        )
+
+class TaskCommentMentionDetailView(
+    generics.RetrieveDestroyAPIView
+):
+    queryset = TaskCommentMention.objects.select_related(
+        "comment",
+        "mentioned_user",
+    )
+    serializer_class = TaskCommentMentionSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
+
+class MentionableUserListView(generics.ListAPIView):
+    serializer_class = serializers.Serializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        search = self.request.query_params.get("search", "").strip()
+
+        queryset = User.objects.filter(
+            is_active=True
+        ).order_by("username")
+
+        if search:
+            queryset = queryset.filter(
+                Q(username__icontains=search)
+                | Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+            )
+
+        return queryset[:10]
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+
+        data = [
+            {
+                "id": user.id,
+                "username": user.username,
+                "name": user.get_full_name() or user.username,
+            }
+            for user in queryset
+        ]
+
+        return Response(data)
+
+
+class NotificationListView(generics.ListAPIView):
+    serializer_class = NotificationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Notification.objects.filter(
+            recipient=self.request.user
+        ).select_related(
+            "task",
+            "comment",
+        )
+
+
+class NotificationDetailView(generics.RetrieveUpdateAPIView):
+    serializer_class = NotificationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Notification.objects.filter(
+            recipient=self.request.user
+        )
+
+    def perform_update(self, serializer):
+        serializer.save()
+
+
+class NotificationMarkAllReadView(generics.GenericAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, *args, **kwargs):
+        updated_count = Notification.objects.filter(
+            recipient=request.user,
+            is_read=False,
+        ).update(is_read=True)
+
+        return Response({
+            "message": "All notifications marked as read.",
+            "updated_count": updated_count,
+        })

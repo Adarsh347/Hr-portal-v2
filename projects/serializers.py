@@ -13,8 +13,10 @@ from .models import (
     TaskTimeEntry,
     Milestone,
     TaskComment,
+    TaskCommentMention,
     TaskAttachment,
     TaskChecklistItem,
+    Notification,
 )
 
 
@@ -368,6 +370,28 @@ class TaskCommentSerializer(serializers.ModelSerializer):
         return obj.user.username
 
 
+class TaskCommentMentionSerializer(serializers.ModelSerializer):
+    mentioned_user_name = serializers.SerializerMethodField()
+
+    def get_mentioned_user_name(self, obj):
+        return (
+            obj.mentioned_user.get_full_name()
+            or obj.mentioned_user.username
+        )
+
+    class Meta:
+        model = TaskCommentMention
+        fields = [
+            "id",
+            "comment",
+            "mentioned_user",
+            "mentioned_user_name",
+            "created_at",
+        ]
+        read_only_fields = [
+            "created_at",
+        ]
+
 class TaskAttachmentSerializer(serializers.ModelSerializer):
     task_title = serializers.CharField(
         source="task.title",
@@ -409,4 +433,22 @@ class TaskAttachmentSerializer(serializers.ModelSerializer):
 
 
 
-    
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notification
+        fields = [
+            "id",
+            "recipient",
+            "notification_type",
+            "title",
+            "message",
+            "task",
+            "comment",
+            "is_read",
+            "created_at",
+        ]
+        read_only_fields = [
+            "recipient",
+            "created_at",
+        ]
