@@ -22,6 +22,8 @@ function Projects() {
     useState(null);
   const [showTaskForm, setShowTaskForm] = useState(null);
 
+  const [clients, setClients] = useState([]);
+
 
   const [recurringTasks, setRecurringTasks] = useState([]);
   const [recurringTaskSaving, setRecurringTaskSaving] = useState(false);
@@ -51,7 +53,7 @@ function Projects() {
     name: "",
     code: "",
     description: "",
-    client_name: "",
+    client: "",
     start_date: "",
     deadline: "",
     status: "PLANNING",
@@ -275,6 +277,20 @@ function Projects() {
         err.response?.data?.detail ||
           "Unable to load employees."
       );
+    }
+  };
+
+  // ==========================================
+  // LOAD client
+  // ==========================================
+
+  const loadClients = async () => {
+    try {
+      const response = await api.get("projects/clients/");
+      setClients(response.data);
+    } catch (err) {
+      console.error("Load clients error:", err);
+      setClients([]);
     }
   };
 
@@ -641,6 +657,7 @@ function Projects() {
       await Promise.all([
         loadProjects(),
         loadEmployees(),
+        loadClients(),
         loadMilestones(),
         loadTasks(),
         loadRecurringTasks(),
@@ -678,7 +695,7 @@ function Projects() {
       name: "",
       code: "",
       description: "",
-      client_name: "",
+      client: "",
       start_date: "",
       deadline: "",
       status: "PLANNING",
@@ -764,7 +781,9 @@ function Projects() {
         name: form.name.trim(),
         code: form.code.trim(),
         description: form.description,
-        client_name: form.client_name,
+        client: form.client
+          ? Number(form.client)
+          : null,
         start_date:
           form.start_date || null,
         deadline:
@@ -1608,13 +1627,24 @@ function Projects() {
                   Client
                 </label>
 
-                <input
-                  type="text"
-                  name="client_name"
-                  value={form.client_name}
+                <select
+                  name="client"
+                  value={form.client}
                   onChange={handleChange}
-                  placeholder="Client name"
-                />
+                >
+                  <option value="">
+                    Select client
+                  </option>
+
+                  {clients.map((client) => (
+                    <option
+                      key={client.id}
+                      value={client.id}
+                    >
+                      {client.company || client.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="form-group">
@@ -1991,10 +2021,13 @@ function Projects() {
                       </span>
 
                       <strong>
-                        {
-                          project.client_name ||
-                          "-"
-                        }
+                        {project.client_details
+                          ? (
+                              project.client_details.company ||
+                              project.client_details.name ||
+                              "-"
+                            )
+                          : "-"}
                       </strong>
                     </div>
 

@@ -43,11 +43,11 @@ function MainLayout() {
 
   useEffect(() => {
     loadNotifications();
-  
+
     const interval = setInterval(() => {
       loadNotifications();
     }, 30000);
-  
+
     return () => {
       clearInterval(interval);
     };
@@ -142,6 +142,7 @@ function MainLayout() {
           <NavLink to="/projects">
             📁 Projects
           </NavLink>
+          <NavLink to="/clients">👥 Clients</NavLink>
 
           {isHR && (
             <>

@@ -12,6 +12,8 @@ import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import AttendanceManagement from "./pages/AttendanceManagement";
 import Projects from "./pages/Projects";
+import Clients from "./pages/Clients";
+import ProjectDetails from "./pages/ProjectDetails";
 
 import "./App.css";
 
@@ -48,6 +50,8 @@ function AppRoutes() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/attendance-management" element={<AttendanceManagement />}/>
         <Route path="/projects" element={<Projects />} />
+        <Route path="/clients" element={<Clients />} />
+        <Route path="/projects/:id" element={<ProjectDetails />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

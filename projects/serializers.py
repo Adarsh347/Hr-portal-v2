@@ -17,10 +17,41 @@ from .models import (
     TaskAttachment,
     TaskChecklistItem,
     Notification,
+    Client,
 )
 
+class ClientSerializer(serializers.ModelSerializer):
+    project_count = serializers.IntegerField(
+        source="projects.count",
+        read_only=True,
+    )
+
+    class Meta:
+        model = Client
+        fields = [
+            "id",
+            "name",
+            "company",
+            "email",
+            "phone",
+            "address",
+            "is_active",
+            "project_count",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "project_count",
+            "created_at",
+            "updated_at",
+        ]
 
 class ProjectSerializer(serializers.ModelSerializer):
+
+    client_details = ClientSerializer(
+        source="client",
+        read_only=True,
+    )
     project_manager_name = serializers.CharField(
         source="project_manager.get_full_name",
         read_only=True,
@@ -38,7 +69,8 @@ class ProjectSerializer(serializers.ModelSerializer):
             "name",
             "code",
             "description",
-            "client_name",
+            "client",
+            "client_details",
             "start_date",
             "deadline",
             "status",
@@ -451,4 +483,31 @@ class NotificationSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "recipient",
             "created_at",
+        ]
+
+
+class ClientSerializer(serializers.ModelSerializer):
+    project_count = serializers.SerializerMethodField()
+
+    def get_project_count(self, obj):
+        return obj.projects.count()
+
+    class Meta:
+        model = Client
+        fields = [
+            "id",
+            "name",
+            "company",
+            "email",
+            "phone",
+            "address",
+            "is_active",
+            "project_count",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "project_count",
+            "created_at",
+            "updated_at",
         ]

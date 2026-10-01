@@ -1,4 +1,5 @@
 from rest_framework import generics, permissions, serializers
+from rest_framework.exceptions import PermissionDenied
 from employees.models import Employee
 from accounts.models import User
 from django.db.models import Q
@@ -19,6 +20,7 @@ from .models import (
     TaskAttachment,
     TaskCommentMention,
     Notification,
+    Client,
 )
 from .serializers import (
     ProjectSerializer,
@@ -34,6 +36,7 @@ from .serializers import (
     TaskAttachmentSerializer,
     TaskCommentMentionSerializer,
     NotificationSerializer,
+    ClientSerializer,
 )
 
 
@@ -500,3 +503,57 @@ class NotificationMarkAllReadView(generics.GenericAPIView):
             "message": "All notifications marked as read.",
             "updated_count": updated_count,
         })
+
+
+
+
+class ClientListCreateView(generics.ListCreateAPIView):
+    queryset = Client.objects.all()
+    serializer_class = ClientSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        if self.request.user.role not in ["HR_ADMIN", "SUPER_ADMIN"]:
+            raise PermissionDenied(
+                "Only HR or Super Admin can create clients."
+            )
+
+        serializer.save()
+
+
+
+class ClientDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Client.objects.all()
+    serializer_class = ClientSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_update(self, serializer):
+        if self.request.user.role not in ["HR_ADMIN", "SUPER_ADMIN"]:
+            raise PermissionDenied(
+                "Only HR or Super Admin can update clients."
+            )
+
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if self.request.user.role not in ["HR_ADMIN", "SUPER_ADMIN"]:
+            raise PermissionDenied(
+                "Only HR or Super Admin can delete clients."
+            )
+
+        instance.delete()
+
+
+class ClientProjectsListView(generics.ListAPIView):
+    serializer_class = ProjectSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Project.objects.filter(
+            client_id=self.kwargs["pk"]
+        ).select_related(
+            "client",
+            "project_manager",
+        ).prefetch_related(
+            "members"
+        )

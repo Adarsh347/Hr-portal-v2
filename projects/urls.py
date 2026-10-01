@@ -27,6 +27,9 @@ from .views import (
     NotificationListView,
     NotificationDetailView,
     NotificationMarkAllReadView,
+    ClientListCreateView,
+    ClientDetailView,
+    ClientProjectsListView,
 )
 
 
@@ -37,6 +40,11 @@ urlpatterns = [
         ProjectListCreateView.as_view(),
         name="project-list",
     ),
+
+    path("clients/", ClientListCreateView.as_view(), name="client-list-create"),
+    path("clients/<int:pk>/projects/", ClientProjectsListView.as_view(), name="client-projects"),
+    path("clients/<int:pk>/", ClientDetailView.as_view(), name="client-detail"),
+
     path(
         "<int:pk>/",
         ProjectDetailView.as_view(),
@@ -172,7 +180,7 @@ urlpatterns = [
         name="notification-list",
     ),
 
-        path(
+    path(
         "notifications/mark-all-read/",
         NotificationMarkAllReadView.as_view(),
         name="notification-mark-all-read",

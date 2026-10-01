@@ -1,0 +1,275 @@
+.project-details-page {
+  padding: 30px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.back-btn {
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 20px;
+}
+
+.project-hero {
+  background: white;
+  border-radius: 16px;
+  padding: 30px;
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+.project-code {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.project-hero h1 {
+  margin: 8px 0;
+  font-size: 32px;
+}
+
+.project-hero p {
+  color: #64748b;
+  max-width: 700px;
+}
+
+.project-hero-status {
+  min-width: 260px;
+}
+
+.project-status {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: #e2e8f0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.project-progress {
+  margin-top: 25px;
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.progress-track {
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 10px;
+}
+
+.project-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.project-info-card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+}
+
+.project-info-card span {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 7px;
+}
+
+.project-info-card strong {
+  font-size: 15px;
+}
+
+.project-section {
+  background: white;
+  margin-top: 20px;
+  padding: 25px;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+}
+
+.section-header h2 {
+  margin: 0 0 20px;
+}
+
+.overview-content {
+  color: #475569;
+  line-height: 1.7;
+}
+
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.module-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.module-card span {
+  font-size: 24px;
+}
+
+.module-card h3 {
+  margin: 10px 0 5px;
+}
+
+.module-card p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .project-hero {
+    flex-direction: column;
+  }
+
+  .project-info-grid,
+  .module-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.milestones-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.milestone-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.milestone-item strong {
+  font-size: 15px;
+}
+
+.milestone-item p {
+  margin: 6px 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.milestone-item small {
+  color: #94a3b8;
+}
+
+.milestone-meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.milestone-meta span {
+  padding: 6px 10px;
+  border-radius: 15px;
+  background: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.empty-module {
+  color: #64748b;
+}
+
+
+.tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.task-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.task-main {
+  flex: 1;
+}
+
+.task-main strong {
+  font-size: 15px;
+}
+
+.task-main p {
+  margin: 6px 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.task-main small {
+  color: #94a3b8;
+}
+
+.task-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.task-meta span {
+  padding: 6px 10px;
+  border-radius: 15px;
+  background: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.task-status {
+  background: #dbeafe !important;
+  color: #1d4ed8;
+}
+
+.task-priority {
+  background: #fee2e2 !important;
+  color: #b91c1c;
+}
+
+@media (max-width: 700px) {
+  .task-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .task-meta {
+    justify-content: flex-start;
+  }
+}
