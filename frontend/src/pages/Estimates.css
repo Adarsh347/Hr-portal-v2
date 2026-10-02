@@ -1,0 +1,352 @@
+.estimates-page {
+  padding: 30px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.estimates-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.estimates-header h1 {
+  margin: 0 0 6px;
+  font-size: 30px;
+}
+
+.estimates-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.estimate-primary-btn,
+.estimate-secondary-btn,
+.estimate-cancel-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.estimate-primary-btn {
+  background: #2563eb;
+  color: white;
+}
+
+.estimate-primary-btn:hover {
+  opacity: 0.9;
+}
+
+.estimate-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.estimate-secondary-btn {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.estimate-cancel-btn {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.estimate-form,
+.estimate-list-section {
+  background: white;
+  border-radius: 14px;
+  padding: 25px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+}
+
+.estimate-form-header h2 {
+  margin: 0 0 22px;
+}
+
+.estimate-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.estimate-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.estimate-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.estimate-field input,
+.estimate-field select,
+.estimate-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  background: white;
+}
+
+.estimate-field textarea {
+  resize: vertical;
+}
+
+.estimate-items-section {
+  margin-top: 15px;
+}
+
+.estimate-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 16px;
+}
+
+.estimate-section-header h2,
+.estimate-section-header h3 {
+  margin: 0;
+}
+
+.estimate-items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.estimate-item-row {
+  display: grid;
+  grid-template-columns: 2fr 0.7fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  padding: 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.estimate-item-row .estimate-field {
+  margin-bottom: 0;
+}
+
+.estimate-item-total {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+
+.estimate-item-total span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.estimate-item-total strong {
+  font-size: 14px;
+}
+
+.estimate-remove-btn {
+  border: none;
+  background: #fee2e2;
+  color: #b91c1c;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 5px;
+}
+
+.estimate-remove-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.estimate-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 30px;
+  margin-top: 25px;
+}
+
+.estimate-summary {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  background: #f8fafc;
+  align-self: start;
+}
+
+.estimate-summary > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 10px 0;
+}
+
+.estimate-summary span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.estimate-summary input {
+  width: 130px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+
+.estimate-grand-total {
+  border-top: 1px solid #cbd5e1;
+  margin-top: 8px;
+  padding-top: 16px !important;
+}
+
+.estimate-grand-total span,
+.estimate-grand-total strong {
+  font-size: 18px;
+  color: #0f172a;
+}
+
+.estimate-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.estimate-list-section {
+  overflow: hidden;
+}
+
+.estimate-table-wrapper {
+  overflow-x: auto;
+}
+
+.estimate-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.estimate-table th,
+.estimate-table td {
+  text-align: left;
+  padding: 14px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+
+.estimate-table th {
+  color: #64748b;
+  font-weight: 600;
+  background: #f8fafc;
+}
+
+.estimate-table td {
+  color: #334155;
+}
+
+.estimate-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.estimate-status-draft {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.estimate-status-sent {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.estimate-status-accepted {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.estimate-status-declined {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.estimate-status-expired {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.estimate-empty {
+  color: #64748b;
+  padding: 20px 0;
+}
+
+.estimate-back-link {
+  margin-top: 10px;
+}
+
+.estimate-back-link a {
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .estimate-item-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .estimate-item-total {
+    grid-column: span 1;
+  }
+
+  .estimate-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .estimates-page {
+    padding: 20px;
+  }
+
+  .estimates-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .estimate-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .estimate-item-row {
+    grid-template-columns: 1fr;
+  }
+
+  .estimate-bottom-grid {
+    gap: 10px;
+  }
+
+  .estimate-section-header {
+    align-items: flex-start;
+  }
+}

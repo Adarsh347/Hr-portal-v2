@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "payroll",
     "dashboard",
     "projects",
+    "estimates",
 ]
 
 MIDDLEWARE = [

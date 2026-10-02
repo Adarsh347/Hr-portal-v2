@@ -143,6 +143,7 @@ function MainLayout() {
             📁 Projects
           </NavLink>
           <NavLink to="/clients">👥 Clients</NavLink>
+          <NavLink to="/estimates">🧾 Estimates</NavLink>
 
           {isHR && (
             <>

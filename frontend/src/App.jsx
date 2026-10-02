@@ -14,6 +14,8 @@ import AttendanceManagement from "./pages/AttendanceManagement";
 import Projects from "./pages/Projects";
 import Clients from "./pages/Clients";
 import ProjectDetails from "./pages/ProjectDetails";
+import Estimates from "./pages/Estimates";
+import EstimateDetails from "./pages/EstimateDetails";
 
 import "./App.css";
 
@@ -52,6 +54,8 @@ function AppRoutes() {
         <Route path="/projects" element={<Projects />} />
         <Route path="/clients" element={<Clients />} />
         <Route path="/projects/:id" element={<ProjectDetails />} />
+        <Route path="/estimates" element={<Estimates />} />
+        <Route path="/estimates/:id" element={<EstimateDetails />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
