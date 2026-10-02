@@ -1,7 +1,6 @@
 from rest_framework import serializers
 from employees.models import Employee
 
-
 from .models import (
     Project,
     Milestone,
@@ -11,20 +10,19 @@ from .models import (
     TaskLabel,
     TaskLabelAssignment,
     TaskTimeEntry,
-    Milestone,
     TaskComment,
     TaskCommentMention,
     TaskAttachment,
-    TaskChecklistItem,
     Notification,
     Client,
 )
 
+
 class ClientSerializer(serializers.ModelSerializer):
-    project_count = serializers.IntegerField(
-        source="projects.count",
-        read_only=True,
-    )
+    project_count = serializers.SerializerMethodField()
+
+    def get_project_count(self, obj):
+        return obj.projects.count()
 
     class Meta:
         model = Client
@@ -46,16 +44,18 @@ class ClientSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
-class ProjectSerializer(serializers.ModelSerializer):
 
+class ProjectSerializer(serializers.ModelSerializer):
     client_details = ClientSerializer(
         source="client",
         read_only=True,
     )
+
     project_manager_name = serializers.CharField(
         source="project_manager.get_full_name",
         read_only=True,
     )
+
     member_ids = serializers.PrimaryKeyRelatedField(
         source="members",
         many=True,
@@ -86,112 +86,9 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 
 class MilestoneSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Milestone
-        fields = "__all__"
-
-
-class TaskSerializer(serializers.ModelSerializer):
-    assigned_to_name = serializers.CharField(
-        source="assigned_to.get_full_name",
-        read_only=True,
-    )
-    created_by_name = serializers.CharField(
-        source="created_by.get_full_name",
-        read_only=True,
-    )
-
-    class Meta:
-        model = Task
-        fields = "__all__"
-
-class TaskChecklistItemSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TaskChecklistItem
-        fields = [
-            "id",
-            "task",
-            "title",
-            "is_completed",
-            "created_at",
-        ]
-        read_only_fields = [
-            "created_at",
-        ]
-
-
-class TaskLabelSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TaskLabel
-        fields = [
-            "id",
-            "name",
-        ]
-
-
-class TaskLabelAssignmentSerializer(
-    serializers.ModelSerializer
-):
-    class Meta:
-        model = TaskLabelAssignment
-        fields = [
-            "id",
-            "task",
-            "label",
-        ]
-
-
-class RecurringTaskSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = RecurringTask
-        fields = "__all__"
-
-
-class TaskChecklistItemSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TaskChecklistItem
-        fields = "__all__"
-
-
-class TaskLabelSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TaskLabel
-        fields = "__all__"
-
-
-class TaskLabelAssignmentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TaskLabelAssignment
-        fields = "__all__"
-
-
-class TaskTimeEntrySerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TaskTimeEntry
-        fields = "__all__"
-
-
-class ProjectTeamMemberSerializer(serializers.ModelSerializer):
-    user_id = serializers.IntegerField(source="user.id", read_only=True)
-    name = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Employee
-        fields = [
-            "id",
-            "user_id",
-            "employee_code",
-            "name",
-        ]
-
-    def get_name(self, obj):
-        return f"{obj.first_name} {obj.last_name}".strip()
-
-
-class MilestoneSerializer(serializers.ModelSerializer):
     project_name = serializers.CharField(
         source="project.name",
-        read_only=True
+        read_only=True,
     )
 
     class Meta:
@@ -217,16 +114,15 @@ class MilestoneSerializer(serializers.ModelSerializer):
 class TaskSerializer(serializers.ModelSerializer):
     project_name = serializers.CharField(
         source="project.name",
-        read_only=True
+        read_only=True,
     )
 
     milestone_name = serializers.CharField(
         source="milestone.name",
-        read_only=True
+        read_only=True,
     )
 
     assigned_to_name = serializers.SerializerMethodField()
-
     created_by_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -252,7 +148,6 @@ class TaskSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-
         read_only_fields = [
             "created_by",
             "completed_at",
@@ -267,7 +162,7 @@ class TaskSerializer(serializers.ModelSerializer):
         employee = getattr(
             obj.assigned_to,
             "employee_profile",
-            None
+            None,
         )
 
         if employee:
@@ -285,7 +180,7 @@ class TaskSerializer(serializers.ModelSerializer):
         employee = getattr(
             obj.created_by,
             "employee_profile",
-            None
+            None,
         )
 
         if employee:
@@ -297,9 +192,12 @@ class TaskSerializer(serializers.ModelSerializer):
         return obj.created_by.username
 
 
-
 class RecurringTaskSerializer(serializers.ModelSerializer):
-    project_name = serializers.CharField(source="project.name", read_only=True)
+    project_name = serializers.CharField(
+        source="project.name",
+        read_only=True,
+    )
+
     assigned_to_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -319,22 +217,91 @@ class RecurringTaskSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["created_at", "updated_at"]
+        read_only_fields = [
+            "created_at",
+            "updated_at",
+        ]
 
     def get_assigned_to_name(self, obj):
         if not obj.assigned_to:
             return ""
 
-        employee = getattr(obj.assigned_to, "employee_profile", None)
+        employee = getattr(
+            obj.assigned_to,
+            "employee_profile",
+            None,
+        )
 
         if employee:
-            return f"{employee.first_name} {employee.last_name}".strip()
+            return (
+                f"{employee.first_name} "
+                f"{employee.last_name}"
+            ).strip()
 
         return obj.assigned_to.username
 
 
+class TaskChecklistItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskChecklistItem
+        fields = [
+            "id",
+            "task",
+            "title",
+            "is_completed",
+            "created_at",
+        ]
+        read_only_fields = [
+            "created_at",
+        ]
+
+
+class TaskLabelSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskLabel
+        fields = [
+            "id",
+            "name",
+        ]
+
+
+class TaskLabelAssignmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskLabelAssignment
+        fields = [
+            "id",
+            "task",
+            "label",
+        ]
+
+
+class ProjectTeamMemberSerializer(serializers.ModelSerializer):
+    user_id = serializers.IntegerField(
+        source="user.id",
+        read_only=True,
+    )
+
+    name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Employee
+        fields = [
+            "id",
+            "user_id",
+            "employee_code",
+            "name",
+        ]
+
+    def get_name(self, obj):
+        return f"{obj.first_name} {obj.last_name}".strip()
+
+
 class TaskTimeEntrySerializer(serializers.ModelSerializer):
-    task_title = serializers.CharField(source="task.title", read_only=True)
+    task_title = serializers.CharField(
+        source="task.title",
+        read_only=True,
+    )
+
     user_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -356,10 +323,17 @@ class TaskTimeEntrySerializer(serializers.ModelSerializer):
         ]
 
     def get_user_name(self, obj):
-        employee = getattr(obj.user, "employee_profile", None)
+        employee = getattr(
+            obj.user,
+            "employee_profile",
+            None,
+        )
 
         if employee:
-            return f"{employee.first_name} {employee.last_name}".strip()
+            return (
+                f"{employee.first_name} "
+                f"{employee.last_name}"
+            ).strip()
 
         return obj.user.username
 
@@ -369,6 +343,7 @@ class TaskCommentSerializer(serializers.ModelSerializer):
         source="task.title",
         read_only=True,
     )
+
     user_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -397,7 +372,10 @@ class TaskCommentSerializer(serializers.ModelSerializer):
         )
 
         if employee:
-            return f"{employee.first_name} {employee.last_name}".strip()
+            return (
+                f"{employee.first_name} "
+                f"{employee.last_name}"
+            ).strip()
 
         return obj.user.username
 
@@ -424,11 +402,13 @@ class TaskCommentMentionSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
+
 class TaskAttachmentSerializer(serializers.ModelSerializer):
     task_title = serializers.CharField(
         source="task.title",
         read_only=True,
     )
+
     uploaded_by_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -459,11 +439,12 @@ class TaskAttachmentSerializer(serializers.ModelSerializer):
         )
 
         if employee:
-            return f"{employee.first_name} {employee.last_name}".strip()
+            return (
+                f"{employee.first_name} "
+                f"{employee.last_name}"
+            ).strip()
 
         return obj.uploaded_by.username
-
-
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -483,31 +464,4 @@ class NotificationSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "recipient",
             "created_at",
-        ]
-
-
-class ClientSerializer(serializers.ModelSerializer):
-    project_count = serializers.SerializerMethodField()
-
-    def get_project_count(self, obj):
-        return obj.projects.count()
-
-    class Meta:
-        model = Client
-        fields = [
-            "id",
-            "name",
-            "company",
-            "email",
-            "phone",
-            "address",
-            "is_active",
-            "project_count",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = [
-            "project_count",
-            "created_at",
-            "updated_at",
         ]

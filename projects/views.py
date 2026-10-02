@@ -130,19 +130,6 @@ class TaskLabelAssignmentDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
 
-class TaskTimeEntryListCreateView(generics.ListCreateAPIView):
-    queryset = TaskTimeEntry.objects.all()
-    serializer_class = TaskTimeEntrySerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-
-class TaskTimeEntryDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = TaskTimeEntry.objects.all()
-    serializer_class = TaskTimeEntrySerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-
-
 class ProjectTeamMemberListView(generics.ListAPIView):
     queryset = Employee.objects.filter(
         employment_status="ACTIVE"
@@ -259,6 +246,14 @@ class TaskTimeEntryListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+class TaskTimeEntryDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = TaskTimeEntry.objects.select_related(
+        "task",
+        "user",
+    )
+    serializer_class = TaskTimeEntrySerializer
+    permission_classes = [permissions.IsAuthenticated]
 
 
 

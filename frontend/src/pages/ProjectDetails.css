@@ -363,3 +363,87 @@
     gap: 12px;
   }
 }
+
+
+/* =========================
+   Time Tracking
+========================= */
+
+.time-total {
+  margin: -12px 0 18px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.time-total strong {
+  color: #0f172a;
+}
+
+.time-entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.time-entry-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.time-entry-main {
+  flex: 1;
+}
+
+.time-entry-main strong {
+  font-size: 15px;
+}
+
+.time-entry-main p {
+  margin: 6px 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.time-entry-main small {
+  color: #94a3b8;
+}
+
+.time-entry-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.time-entry-meta span {
+  padding: 6px 10px;
+  border-radius: 15px;
+  background: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.time-entry-meta strong {
+  padding: 6px 10px;
+  border-radius: 15px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .time-entry-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .time-entry-meta {
+    justify-content: flex-start;
+  }
+}
