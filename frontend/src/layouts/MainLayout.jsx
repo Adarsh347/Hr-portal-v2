@@ -144,6 +144,8 @@ function MainLayout() {
           </NavLink>
           <NavLink to="/clients">👥 Clients</NavLink>
           <NavLink to="/estimates">🧾 Estimates</NavLink>
+          <NavLink to="/invoices">🧾 Invoices</NavLink>
+          <NavLink to="/invoices/recurring">🔁 Recurring Invoices</NavLink>
 
           {isHR && (
             <>

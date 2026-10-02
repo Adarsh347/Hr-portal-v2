@@ -1,0 +1,136 @@
+.invoice-details-page {
+  padding: 24px;
+}
+
+.invoice-details-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.invoice-details-header h1 {
+  margin: 8px 0 4px;
+}
+
+.invoice-details-header p {
+  margin: 0;
+  color: #666;
+}
+
+.back-link {
+  text-decoration: none;
+  color: #2563eb;
+}
+
+.invoice-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.danger-button {
+  border: none;
+  background: #dc2626;
+  color: white;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.invoice-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.invoice-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.invoice-card span {
+  display: block;
+  color: #6b7280;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.invoice-section {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.invoice-section h2 {
+  margin-top: 0;
+}
+
+.invoice-items-table {
+  overflow-x: auto;
+}
+
+.invoice-items-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.invoice-items-table th,
+.invoice-items-table td {
+  padding: 12px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.invoice-totals-section {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.invoice-totals {
+  width: 360px;
+}
+
+.invoice-totals > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+
+.invoice-total {
+  border-top: 2px solid #111827;
+  font-size: 18px;
+  margin-top: 8px;
+  padding-top: 14px !important;
+}
+
+.balance-due {
+  color: #dc2626;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.error-message {
+  color: #dc2626;
+}
+
+@media (max-width: 900px) {
+  .invoice-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .invoice-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .invoice-details-header {
+    flex-direction: column;
+    gap: 16px;
+  }
+}

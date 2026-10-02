@@ -16,6 +16,10 @@ import Clients from "./pages/Clients";
 import ProjectDetails from "./pages/ProjectDetails";
 import Estimates from "./pages/Estimates";
 import EstimateDetails from "./pages/EstimateDetails";
+import Invoices from "./pages/Invoices";
+import InvoiceDetails from "./pages/InvoiceDetails";
+import RecurringInvoices from "./pages/RecurringInvoices";
+import RecurringInvoiceDetails from "./pages/RecurringInvoiceDetails";
 
 import "./App.css";
 
@@ -56,6 +60,11 @@ function AppRoutes() {
         <Route path="/projects/:id" element={<ProjectDetails />} />
         <Route path="/estimates" element={<Estimates />} />
         <Route path="/estimates/:id" element={<EstimateDetails />} />
+        <Route path="/invoices" element={<Invoices />} />
+        <Route path="/invoices/:id" element={<InvoiceDetails />} />
+        <Route path="/invoices/recurring" element={<RecurringInvoices />} />
+        <Route path="/invoices/recurring/:id" element={<RecurringInvoiceDetails />}/>
+  
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

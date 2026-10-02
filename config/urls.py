@@ -39,6 +39,7 @@ urlpatterns = [
     path("api/auth/", include("accounts.urls")),
     path("api/projects/", include("projects.urls")),
     path("api/estimates/", include("estimates.urls")),
+    path("api/invoices/", include("invoices.urls")),
 ]
 
 if settings.DEBUG:
