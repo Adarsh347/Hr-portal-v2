@@ -9,68 +9,218 @@ function ProjectDetails() {
 
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
+
   const [milestones, setMilestones] = useState([]);
   const [milestonesLoading, setMilestonesLoading] = useState(true);
+
   const [tasks, setTasks] = useState([]);
   const [tasksLoading, setTasksLoading] = useState(true);
 
-    useEffect(() => {
-      const loadProject = async () => {
-        try {
-          const response = await api.get(`projects/${id}/`);
-          setProject(response.data);
-        } catch (error) {
-          console.error("Load project error:", error);
-          setProject(null);
-        } finally {
-          setLoading(false);
-        }
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  const [taskSubmitting, setTaskSubmitting] = useState(false);
+
+  const [teamMembers, setTeamMembers] = useState([]);
+  const [teamMembersLoading, setTeamMembersLoading] = useState(true);
+
+  const [taskForm, setTaskForm] = useState({
+    title: "",
+    description: "",
+    milestone: "",
+    assigned_to: "",
+    status: "TODO",
+    priority: "MEDIUM",
+    start_date: "",
+    due_date: "",
+    estimated_hours: "",
+  });
+
+  // =========================
+  // Task form handlers
+  // =========================
+
+  const handleTaskChange = (event) => {
+    const { name, value } = event.target;
+
+    setTaskForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleCreateTask = async (event) => {
+    event.preventDefault();
+
+    if (!taskForm.title.trim()) {
+      alert("Task title is required.");
+      return;
+    }
+
+    try {
+      setTaskSubmitting(true);
+
+      const payload = {
+        project: Number(id),
+        title: taskForm.title.trim(),
+        description: taskForm.description.trim(),
+        status: taskForm.status,
+        priority: taskForm.priority,
+        start_date: taskForm.start_date || null,
+        due_date: taskForm.due_date || null,
+        estimated_hours: taskForm.estimated_hours || "0",
       };
 
-      const loadMilestones = async () => {
-        try {
-          setMilestonesLoading(true);
+      if (taskForm.milestone) {
+        payload.milestone = Number(taskForm.milestone);
+      }
 
-          const response = await api.get(
-            `projects/milestones/?project=${id}`
-          );
+      if (taskForm.assigned_to) {
+        payload.assigned_to = Number(taskForm.assigned_to);
+      }
 
-          console.log("Milestones response:", response.data);
+      const response = await api.post(
+        "projects/tasks/",
+        payload
+      );
 
-          setMilestones(response.data);
-        } catch (error) {
-          console.error("Load milestones error:", error);
-          setMilestones([]);
-        } finally {
-          setMilestonesLoading(false);
-        }
-      };
+      setTasks((prev) => [response.data, ...prev]);
 
+      setTaskForm({
+        title: "",
+        description: "",
+        milestone: "",
+        assigned_to: "",
+        status: "TODO",
+        priority: "MEDIUM",
+        start_date: "",
+        due_date: "",
+        estimated_hours: "",
+      });
 
-      const loadTasks = async () => {
-        try {
-          setTasksLoading(true);
-      
-          const response = await api.get(
-            `projects/tasks/?project=${id}`
-          );
-      
-          console.log("Tasks response:", response.data);
-      
-          setTasks(response.data);
-        } catch (error) {
-          console.error("Load tasks error:", error);
-          setTasks([]);
-        } finally {
-          setTasksLoading(false);
-        }
-      };
+      setShowTaskForm(false);
+    } catch (error) {
+      console.error("Create task error:", error);
+      console.error("Response:", error.response?.data);
 
-      loadProject();
-      loadMilestones();
-      loadTasks();
-    }, [id]);
+      alert(
+        error.response?.data?.detail ||
+          "Failed to create task."
+      );
+    } finally {
+      setTaskSubmitting(false);
+    }
+  };
 
+  // =========================
+  // Load project
+  // =========================
+
+  useEffect(() => {
+    const loadProject = async () => {
+      try {
+        const response = await api.get(
+          `projects/${id}/`
+        );
+
+        setProject(response.data);
+      } catch (error) {
+        console.error(
+          "Load project error:",
+          error
+        );
+
+        setProject(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const loadMilestones = async () => {
+      try {
+        setMilestonesLoading(true);
+
+        const response = await api.get(
+          `projects/milestones/?project=${id}`
+        );
+
+        console.log(
+          "Milestones response:",
+          response.data
+        );
+
+        setMilestones(response.data);
+      } catch (error) {
+        console.error(
+          "Load milestones error:",
+          error
+        );
+
+        setMilestones([]);
+      } finally {
+        setMilestonesLoading(false);
+      }
+    };
+
+    const loadTasks = async () => {
+      try {
+        setTasksLoading(true);
+
+        const response = await api.get(
+          `projects/tasks/?project=${id}`
+        );
+
+        console.log(
+          "Tasks response:",
+          response.data
+        );
+
+        setTasks(response.data);
+      } catch (error) {
+        console.error(
+          "Load tasks error:",
+          error
+        );
+
+        setTasks([]);
+      } finally {
+        setTasksLoading(false);
+      }
+    };
+
+    const loadTeamMembers = async () => {
+      try {
+        setTeamMembersLoading(true);
+    
+        const response = await api.get(
+          "projects/team-members/"
+        );
+    
+        console.log(
+          "Team members response:",
+          response.data
+        );
+    
+        setTeamMembers(response.data);
+      } catch (error) {
+        console.error(
+          "Load team members error:",
+          error
+        );
+    
+        setTeamMembers([]);
+      } finally {
+        setTeamMembersLoading(false);
+      }
+    };
+    
+    loadProject();
+    loadMilestones();
+    loadTasks();
+    loadTeamMembers();
+  }, [id]);
+
+  // =========================
+  // Loading state
+  // =========================
 
   if (loading) {
     return (
@@ -82,12 +232,19 @@ function ProjectDetails() {
     );
   }
 
+  // =========================
+  // Project not found
+  // =========================
+
   if (!project) {
     return (
       <div className="project-details-page">
         <div className="project-empty">
           <h2>Project not found</h2>
-          <button onClick={() => navigate("/clients")}>
+
+          <button
+            onClick={() => navigate("/clients")}
+          >
             Back to Clients
           </button>
         </div>
@@ -95,8 +252,14 @@ function ProjectDetails() {
     );
   }
 
+  // =========================
+  // Main UI
+  // =========================
+
   return (
     <div className="project-details-page">
+
+      {/* Back button */}
 
       <button
         className="back-btn"
@@ -105,200 +268,639 @@ function ProjectDetails() {
         ← Back to Clients
       </button>
 
+      {/* =========================
+          Project Hero
+      ========================= */}
+
       <div className="project-hero">
+
         <div>
+
           <span className="project-code">
             {project.code}
           </span>
 
-          <h1>{project.name}</h1>
+          <h1>
+            {project.name}
+          </h1>
 
           <p>
             {project.description ||
               "No project description available."}
           </p>
+
         </div>
 
         <div className="project-hero-status">
+
           <span
             className={`project-status ${project.status
               .toLowerCase()
               .replace("_", "-")}`}
           >
-            {project.status.replace("_", " ")}
+            {project.status.replace(
+              "_",
+              " "
+            )}
           </span>
 
           <div className="project-progress">
+
             <div className="progress-label">
-              <span>Progress</span>
-              <strong>{project.progress}%</strong>
+
+              <span>
+                Progress
+              </span>
+
+              <strong>
+                {project.progress}%
+              </strong>
+
             </div>
 
             <div className="progress-track">
+
               <div
                 className="progress-fill"
                 style={{
                   width: `${project.progress}%`,
                 }}
               />
+
             </div>
+
           </div>
+
         </div>
+
       </div>
+
+      {/* =========================
+          Project Information
+      ========================= */}
 
       <div className="project-info-grid">
 
         <div className="project-info-card">
-          <span>Client</span>
+
+          <span>
+            Client
+          </span>
+
           <strong>
             {project.client_details?.company ||
               project.client_details?.name ||
               "No client"}
           </strong>
+
         </div>
 
         <div className="project-info-card">
-          <span>Project Manager</span>
+
+          <span>
+            Project Manager
+          </span>
+
           <strong>
-            {project.project_manager_name || "Not assigned"}
+            {project.project_manager_name ||
+              "Not assigned"}
           </strong>
+
         </div>
 
         <div className="project-info-card">
-          <span>Start Date</span>
+
+          <span>
+            Start Date
+          </span>
+
           <strong>
             {project.start_date || "-"}
           </strong>
+
         </div>
 
         <div className="project-info-card">
-          <span>Deadline</span>
+
+          <span>
+            Deadline
+          </span>
+
           <strong>
             {project.deadline || "-"}
           </strong>
+
         </div>
 
         <div className="project-info-card">
-          <span>Budget</span>
+
+          <span>
+            Budget
+          </span>
+
           <strong>
             ₹{project.budget}
           </strong>
+
         </div>
 
         <div className="project-info-card">
-          <span>Team Members</span>
+
+          <span>
+            Team Members
+          </span>
+
           <strong>
             {project.member_ids?.length || 0}
           </strong>
+
         </div>
 
       </div>
 
+      {/* =========================
+          Project Overview
+      ========================= */}
+
       <div className="project-section">
+
         <div className="section-header">
-          <h2>Project Overview</h2>
+
+          <h2>
+            Project Overview
+          </h2>
+
         </div>
 
         <div className="overview-content">
+
           <p>
             {project.description ||
               "No additional project description available."}
           </p>
+
         </div>
+
       </div>
 
-        <div className="project-section">
-          <div className="section-header">
-            <h2>Milestones</h2>
-          </div>
+      {/* =========================
+          Milestones
+      ========================= */}
 
-          {milestonesLoading ? (
-            <p>Loading milestones...</p>
-          ) : milestones.length === 0 ? (
-            <p className="empty-module">
-              No milestones found for this project.
-            </p>
-          ) : (
-            <div className="milestones-list">
-              {milestones.map((milestone) => (
+      <div className="project-section">
+
+        <div className="section-header">
+
+          <h2>
+            Milestones
+          </h2>
+
+        </div>
+
+        {milestonesLoading ? (
+
+          <p>
+            Loading milestones...
+          </p>
+
+        ) : milestones.length === 0 ? (
+
+          <p className="empty-module">
+            No milestones found for this project.
+          </p>
+
+        ) : (
+
+          <div className="milestones-list">
+
+            {milestones.map(
+              (milestone) => (
+
                 <div
                   className="milestone-item"
                   key={milestone.id}
                 >
+
                   <div>
-                    <strong>{milestone.name}</strong>
-            
+
+                    <strong>
+                      {milestone.name}
+                    </strong>
+
                     {milestone.description && (
-                      <p>{milestone.description}</p>
+                      <p>
+                        {milestone.description}
+                      </p>
                     )}
 
                     <small>
-                      {milestone.start_date || "-"} →{" "}
-                      {milestone.due_date || "-"}
+                      {milestone.start_date ||
+                        "-"}{" "}
+                      →{" "}
+                      {milestone.due_date ||
+                        "-"}
                     </small>
+
                   </div>
-                
+
                   <div className="milestone-meta">
+
                     <span>
-                      {milestone.status || "PLANNING"}
+                      {milestone.status ||
+                        "PLANNING"}
                     </span>
+
                   </div>
+
                 </div>
-              ))}
-            </div>
-          )}
+
+              )
+            )}
+
+          </div>
+
+        )}
+
+      </div>
+
+      {/* =========================
+          Tasks
+      ========================= */}
+
+      <div className="project-section">
+
+        <div className="section-header task-section-header">
+
+          <h2>
+            Tasks
+          </h2>
+
+          <button
+            className="add-task-btn"
+            onClick={() =>
+              setShowTaskForm(
+                (prev) => !prev
+              )
+            }
+          >
+            {showTaskForm
+              ? "Cancel"
+              : "+ Add Task"}
+          </button>
+
         </div>
 
+        {/* =========================
+            Create Task Form
+        ========================= */}
+
+        {showTaskForm && (
+
+          <form
+            className="task-form"
+            onSubmit={handleCreateTask}
+          >
+
+            <div className="form-grid">
+
+              <div className="form-field">
+
+                <label>
+                  Task Title *
+                </label>
+
+                <input
+                  type="text"
+                  name="title"
+                  value={taskForm.title}
+                  onChange={handleTaskChange}
+                  placeholder="Enter task title"
+                  required
+                />
+
+              </div>
+
+              <div className="form-field">
+
+                <label>
+                  Estimated Hours
+                </label>
+
+                <input
+                  type="number"
+                  name="estimated_hours"
+                  value={
+                    taskForm.estimated_hours
+                  }
+                  onChange={
+                    handleTaskChange
+                  }
+                  min="0"
+                  step="0.5"
+                  placeholder="e.g. 8"
+                />
+
+              </div>
+
+            </div>
+
+            <div className="form-field">
+
+              <label>
+                Description
+              </label>
+
+              <textarea
+                name="description"
+                value={
+                  taskForm.description
+                }
+                onChange={
+                  handleTaskChange
+                }
+                rows="3"
+                placeholder="Describe the task"
+              />
+
+            </div>
 
 
+            <div className="form-grid">
 
-        <div className="project-section">
-          <div className="section-header">
-            <h2>Tasks</h2>
-          </div>
-            
-          {tasksLoading ? (
-            <p>Loading tasks...</p>
-          ) : tasks.length === 0 ? (
-            <p className="empty-module">
-              No tasks found for this project.
-            </p>
-          ) : (
-            <div className="tasks-list">
-              {tasks.map((task) => (
-                <div className="task-item" key={task.id}>
+              <div className="form-field">
+                        
+                <label>
+                  Milestone
+                </label>
+                        
+                <select
+                  name="milestone"
+                  value={taskForm.milestone}
+                  onChange={handleTaskChange}
+                >
+                  <option value="">
+                    No milestone
+                  </option>
+                        
+                  {milestones.map((milestone) => (
+                    <option
+                      key={milestone.id}
+                      value={milestone.id}
+                    >
+                      {milestone.name}
+                    </option>
+                  ))}
+                </select>
+              
+              </div>
+              
+              <div className="form-field">
+              
+                <label>
+                  Assignee
+                </label>
+              
+                <select
+                  name="assigned_to"
+                  value={taskForm.assigned_to}
+                  onChange={handleTaskChange}
+                  disabled={teamMembersLoading}
+                >
+                  <option value="">
+                    Unassigned
+                  </option>
+              
+                  {teamMembers.map((member) => (
+                    <option key={member.id} value={member.user_id}>
+                      {member.name}
+                    </option>
+                  ))}
+                </select>
+              
+              </div>
+              
+            </div>
+
+            <div className="form-grid">
+
+              <div className="form-field">
+
+                <label>
+                  Status
+                </label>
+
+                <select
+                  name="status"
+                  value={
+                    taskForm.status
+                  }
+                  onChange={
+                    handleTaskChange
+                  }
+                >
+
+                  <option value="TODO">
+                    To Do
+                  </option>
+
+                  <option value="IN_PROGRESS">
+                    In Progress
+                  </option>
+
+                  <option value="REVIEW">
+                    Review
+                  </option>
+
+                  <option value="DONE">
+                    Done
+                  </option>
+
+                  <option value="CANCELLED">
+                    Cancelled
+                  </option>
+
+                </select>
+
+              </div>
+
+              <div className="form-field">
+
+                <label>
+                  Priority
+                </label>
+
+                <select
+                  name="priority"
+                  value={
+                    taskForm.priority
+                  }
+                  onChange={
+                    handleTaskChange
+                  }
+                >
+
+                  <option value="LOW">
+                    Low
+                  </option>
+
+                  <option value="MEDIUM">
+                    Medium
+                  </option>
+
+                  <option value="HIGH">
+                    High
+                  </option>
+
+                  <option value="URGENT">
+                    Urgent
+                  </option>
+
+                </select>
+
+              </div>
+
+            </div>
+
+            <div className="form-grid">
+
+              <div className="form-field">
+
+                <label>
+                  Start Date
+                </label>
+
+                <input
+                  type="date"
+                  name="start_date"
+                  value={
+                    taskForm.start_date
+                  }
+                  onChange={
+                    handleTaskChange
+                  }
+                />
+
+              </div>
+
+              <div className="form-field">
+
+                <label>
+                  Due Date
+                </label>
+
+                <input
+                  type="date"
+                  name="due_date"
+                  value={
+                    taskForm.due_date
+                  }
+                  onChange={
+                    handleTaskChange
+                  }
+                />
+
+              </div>
+
+            </div>
+
+            <div className="task-form-actions">
+
+              <button
+                type="submit"
+                className="save-task-btn"
+                disabled={
+                  taskSubmitting
+                }
+              >
+                {taskSubmitting
+                  ? "Creating..."
+                  : "Create Task"}
+              </button>
+
+            </div>
+
+          </form>
+
+        )}
+
+        {/* =========================
+            Task List
+        ========================= */}
+
+        {tasksLoading ? (
+
+          <p>
+            Loading tasks...
+          </p>
+
+        ) : tasks.length === 0 ? (
+
+          <p className="empty-module">
+            No tasks found for this project.
+          </p>
+
+        ) : (
+
+          <div className="tasks-list">
+
+            {tasks.map(
+              (task) => (
+
+                <div
+                  className="task-item"
+                  key={task.id}
+                >
+
                   <div className="task-main">
-                    <strong>{task.title}</strong>
-            
+
+                    <strong>
+                      {task.title}
+                    </strong>
+
                     {task.description && (
-                      <p>{task.description}</p>
+                      <p>
+                        {task.description}
+                      </p>
                     )}
-        
+
                     <small>
-                      {task.start_date || "-"} →{" "}
-                      {task.due_date || "-"}
+                      {task.start_date ||
+                        "-"}{" "}
+                      →{" "}
+                      {task.due_date ||
+                        "-"}
                     </small>
+
                   </div>
-                
+
                   <div className="task-meta">
+
                     <span className="task-status">
                       {task.status}
                     </span>
-                
+
                     <span className="task-priority">
                       {task.priority}
                     </span>
-                
+
                     <span>
-                      {task.assigned_to_name || "Unassigned"}
+                      {task.assigned_to_name ||
+                        "Unassigned"}
                     </span>
+
                   </div>
+
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      
+
+              )
+            )}
+
+          </div>
+
+        )}
+
+      </div>
+
     </div>
   );
 }
