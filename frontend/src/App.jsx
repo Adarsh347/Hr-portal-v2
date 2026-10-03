@@ -21,6 +21,9 @@ import InvoiceDetails from "./pages/InvoiceDetails";
 import RecurringInvoices from "./pages/RecurringInvoices";
 import RecurringInvoiceDetails from "./pages/RecurringInvoiceDetails";
 import Payments from "./pages/Payments";
+import Proposals from "./pages/Proposals";
+import ProposalDetails from "./pages/ProposalDetails";
+import ProposalForm from "./pages/ProposalForm";
 
 import "./App.css";
 
@@ -66,6 +69,10 @@ function AppRoutes() {
         <Route path="/invoices/recurring" element={<RecurringInvoices />} />
         <Route path="/invoices/recurring/:id" element={<RecurringInvoiceDetails />}/>
         <Route path="/payments" element={<Payments />} />
+        <Route path="/proposals" element={<Proposals />} />
+        <Route path="/proposals/new" element={<ProposalForm />} />
+        <Route path="/proposals/:id/edit" element={<ProposalForm />} />
+        <Route path="/proposals/:id" element={<ProposalDetails />} /> 
   
       </Route>
 

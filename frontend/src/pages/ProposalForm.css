@@ -1,0 +1,382 @@
+.proposal-form-page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.proposal-form-header {
+  margin-bottom: 24px;
+}
+
+.proposal-form-header h1 {
+  margin: 10px 0 6px;
+  font-size: 30px;
+  color: #111827;
+}
+
+.proposal-form-header p {
+  margin: 0;
+  color: #6b7280;
+}
+
+.proposal-form-back {
+  color: #4f46e5;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.proposal-form-back:hover {
+  text-decoration: underline;
+}
+
+.proposal-form-alert {
+  padding: 13px 16px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-weight: 500;
+}
+
+.proposal-form-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.proposal-form-card-header {
+  padding: 18px 20px;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.proposal-form-card-header h2 {
+  margin: 0;
+  color: #111827;
+  font-size: 18px;
+}
+
+.proposal-form-card-header p {
+  margin: 5px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.proposal-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 20px;
+}
+
+.proposal-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.proposal-form-group label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.proposal-form-group input,
+.proposal-form-group select,
+.proposal-form-group textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #111827;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.proposal-form-group input:focus,
+.proposal-form-group select:focus,
+.proposal-form-group textarea:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
+}
+
+.proposal-form-group textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.proposal-items-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.proposal-add-item-button {
+  border: none;
+  background: #4f46e5;
+  color: #ffffff;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.proposal-add-item-button:hover {
+  background: #4338ca;
+}
+
+.proposal-form-items {
+  padding: 20px;
+}
+
+.proposal-item-row {
+  display: grid;
+  grid-template-columns: 36px minmax(240px, 1fr) 120px 160px 160px 36px;
+  align-items: end;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.proposal-item-row:first-child {
+  padding-top: 0;
+}
+
+.proposal-item-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.proposal-item-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: #eef2ff;
+  color: #4338ca;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.proposal-item-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-bottom: 10px;
+}
+
+.proposal-item-amount span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.proposal-item-amount strong {
+  color: #111827;
+  font-size: 14px;
+}
+
+.proposal-remove-item {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  margin-bottom: 3px;
+}
+
+.proposal-remove-item:hover {
+  background: #fecaca;
+}
+
+.proposal-pricing-layout {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 40px;
+  padding: 20px;
+}
+
+.proposal-pricing-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-content: start;
+}
+
+.proposal-summary {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+.proposal-summary-row,
+.proposal-summary-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 9px 0;
+}
+
+.proposal-summary-row {
+  color: #4b5563;
+}
+
+.proposal-summary-row strong {
+  color: #111827;
+}
+
+.proposal-summary-total {
+  margin-top: 8px;
+  padding-top: 15px;
+  border-top: 2px solid #e5e7eb;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.proposal-summary-total strong {
+  font-size: 20px;
+}
+
+.proposal-form-textarea-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 20px;
+}
+
+.proposal-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-bottom: 30px;
+}
+
+.proposal-cancel-button,
+.proposal-save-button {
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.proposal-cancel-button {
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+
+.proposal-cancel-button:hover {
+  background: #f9fafb;
+}
+
+.proposal-save-button {
+  border: 1px solid #4f46e5;
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+.proposal-save-button:hover {
+  background: #4338ca;
+}
+
+.proposal-save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.proposal-form-loading {
+  padding: 60px 20px;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  color: #6b7280;
+}
+
+@media (max-width: 1100px) {
+  .proposal-item-row {
+    grid-template-columns: 36px 1fr 120px 150px 150px 36px;
+  }
+
+  .proposal-pricing-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 800px) {
+  .proposal-form-grid,
+  .proposal-form-textarea-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .proposal-item-row {
+    grid-template-columns: 36px 1fr 1fr;
+  }
+
+  .proposal-item-description {
+    grid-column: span 2;
+  }
+
+  .proposal-item-amount {
+    grid-column: span 2;
+  }
+
+  .proposal-remove-item {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .proposal-pricing-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .proposal-form-page {
+    padding: 16px;
+  }
+
+  .proposal-form-header h1 {
+    font-size: 24px;
+  }
+
+  .proposal-items-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .proposal-add-item-button {
+    width: 100%;
+  }
+
+  .proposal-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .proposal-cancel-button,
+  .proposal-save-button {
+    width: 100%;
+  }
+}
