@@ -146,6 +146,7 @@ function MainLayout() {
           <NavLink to="/estimates">🧾 Estimates</NavLink>
           <NavLink to="/invoices">🧾 Invoices</NavLink>
           <NavLink to="/invoices/recurring">🔁 Recurring Invoices</NavLink>
+          <NavLink to="/payments">Payments</NavLink>
 
           {isHR && (
             <>

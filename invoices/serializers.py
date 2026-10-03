@@ -92,6 +92,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "created_by_name",
             "subtotal",
             "total",
+            "amount_paid",
             "balance_due",
             "created_at",
             "updated_at",
