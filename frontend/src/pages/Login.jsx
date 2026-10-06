@@ -22,8 +22,13 @@ function Login() {
       localStorage.removeItem("refresh_token");
       localStorage.removeItem("user");
       
-      await login(username, password);
-      navigate("/dashboard");
+      const userData = await login(username, password);
+
+      if (userData.role === "CLIENT") {
+        navigate("/client-dashboard");
+      } else {
+        navigate("/dashboard");
+      }
     } catch (err) {
       console.error("LOGIN ERROR:", err);
       console.error("RESPONSE:", err.response);

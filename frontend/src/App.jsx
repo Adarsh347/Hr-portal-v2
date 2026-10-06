@@ -24,6 +24,8 @@ import Payments from "./pages/Payments";
 import Proposals from "./pages/Proposals";
 import ProposalDetails from "./pages/ProposalDetails";
 import ProposalForm from "./pages/ProposalForm";
+import ClientDashboard from "./pages/ClientDashboard";
+import ClientLayout from "./layouts/ClientLayout";
 
 import "./App.css";
 
@@ -41,6 +43,19 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+
+      <Route
+        element={
+          <ProtectedRoute>
+            <ClientLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route
+          path="/client-dashboard"
+          element={<ClientDashboard />}
+        />
+      </Route>
 
       <Route
         element={

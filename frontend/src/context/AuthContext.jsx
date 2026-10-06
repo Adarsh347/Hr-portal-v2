@@ -3,6 +3,15 @@ import api from "../services/api";
 
 const AuthContext = createContext(null);
 
+function getRoleFromToken(token) {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return payload.role;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem("user");
@@ -15,16 +24,28 @@ export function AuthProvider({ children }) {
       password,
     });
 
-    localStorage.setItem("access_token", response.data.access);
+    const accessToken = response.data.access;
+
+    localStorage.setItem("access_token", accessToken);
     localStorage.setItem("refresh_token", response.data.refresh);
 
-   console.log("Access token exists:", !!localStorage.getItem("access_token"));
+    const role = getRoleFromToken(accessToken);
 
-    const dashboardResponse = await api.get("dashboard/my/");
-      
-    console.log("Dashboard response:", dashboardResponse.data);
+    let userData;
 
-    const userData = dashboardResponse.data.employee;
+    if (role === "CLIENT") {
+      const dashboardResponse = await api.get("dashboard/client/");
+      userData = {
+        ...dashboardResponse.data.client,
+        role: "CLIENT",
+      };
+    } else {
+      const dashboardResponse = await api.get("dashboard/my/");
+      userData = {
+        ...dashboardResponse.data.employee,
+        role,
+      };
+    }
 
     localStorage.setItem("user", JSON.stringify(userData));
     setUser(userData);

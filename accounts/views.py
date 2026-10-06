@@ -1,44 +1,42 @@
-from rest_framework.permissions import IsAuthenticated
+from rest_framework import generics, permissions
 from rest_framework.response import Response
-from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenObtainPairView
+
+from .serializers import CustomTokenObtainPairSerializer
+from .models import User
 
 
-class ChangePasswordView(APIView):
-    permission_classes = [IsAuthenticated]
+class CustomTokenObtainPairView(TokenObtainPairView):
+    serializer_class = CustomTokenObtainPairSerializer
 
-    def post(self, request):
+
+class ChangePasswordView(generics.UpdateAPIView):
+    queryset = User.objects.all()
+    permission_classes = [permissions.IsAuthenticated]
+
+    def update(self, request, *args, **kwargs):
+        user = request.user
+
         current_password = request.data.get("current_password")
         new_password = request.data.get("new_password")
 
         if not current_password or not new_password:
             return Response(
                 {
-                    "detail": "Current password and new password are required."
+                    "message": "Current password and new password are required."
                 },
                 status=400,
             )
 
-        if not request.user.check_password(current_password):
+        if not user.check_password(current_password):
             return Response(
-                {
-                    "detail": "Current password is incorrect."
-                },
+                {"message": "Current password is incorrect."},
                 status=400,
             )
 
-        if len(new_password) < 8:
-            return Response(
-                {
-                    "detail": "New password must be at least 8 characters."
-                },
-                status=400,
-            )
-
-        request.user.set_password(new_password)
-        request.user.save()
+        user.set_password(new_password)
+        user.save()
 
         return Response(
-            {
-                "detail": "Password changed successfully."
-            }
+            {"message": "Password changed successfully."}
         )
