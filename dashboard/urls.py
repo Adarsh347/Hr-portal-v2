@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     AttendanceReportView,
+    ClientDashboardView,
     HRDashboardView,
     MyDashboardView,
     PayrollReportView,
@@ -20,5 +21,10 @@ urlpatterns = [
         "reports/payroll/",
         PayrollReportView.as_view(),
         name="payroll-report",
+    ),
+    path(
+        "client/",
+        ClientDashboardView.as_view(),
+        name="client-dashboard",
     ),
 ]

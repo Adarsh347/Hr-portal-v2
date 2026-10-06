@@ -10,6 +10,7 @@ class User(AbstractUser):
         EMPLOYEE = "EMPLOYEE", "Employee"
         FINANCE = "FINANCE", "Finance"
         RECRUITER = "RECRUITER", "Recruiter"
+        CLIENT = "CLIENT", "Client"
 
     email = models.EmailField(unique=True)
 

@@ -231,6 +231,56 @@ class MyDashboardView(APIView):
         )
 
 
+class ClientDashboardView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role != "CLIENT":
+            return Response(
+                {"message": "You do not have permission to access the client dashboard."},
+                status=403,
+            )
+
+        client = getattr(request.user, "client_profile", None)
+
+        if not client:
+            return Response(
+                {"message": "Client profile not found."},
+                status=400,
+            )
+
+        projects = client.projects.all()
+
+        project_data = [
+            {
+                "id": project.id,
+                "name": project.name,
+                "code": project.code,
+                "description": project.description,
+                "start_date": project.start_date,
+                "deadline": project.deadline,
+                "status": project.status,
+                "progress": project.progress,
+                "budget": money(project.budget),
+            }
+            for project in projects
+        ]
+
+        return Response(
+            {
+                "client": {
+                    "id": client.id,
+                    "name": client.name,
+                    "company": client.company,
+                    "email": client.email,
+                    "phone": client.phone,
+                    "address": client.address,
+                },
+                "projects": project_data,
+            }
+        )
+
+
 class AttendanceReportView(APIView):
     permission_classes = [IsAuthenticated]
 
