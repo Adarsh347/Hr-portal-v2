@@ -1,8 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import MainLayout from "./layouts/MainLayout";
+
 import Attendance from "./pages/Attendance";
 import Leave from "./pages/Leave";
 import Payroll from "./pages/Payroll";
@@ -11,21 +13,28 @@ import EmployeeDetails from "./pages/EmployeeDetails";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import AttendanceManagement from "./pages/AttendanceManagement";
+
 import Projects from "./pages/Projects";
 import Clients from "./pages/Clients";
 import ProjectDetails from "./pages/ProjectDetails";
+
 import Estimates from "./pages/Estimates";
 import EstimateDetails from "./pages/EstimateDetails";
+
 import Invoices from "./pages/Invoices";
 import InvoiceDetails from "./pages/InvoiceDetails";
 import RecurringInvoices from "./pages/RecurringInvoices";
 import RecurringInvoiceDetails from "./pages/RecurringInvoiceDetails";
+
 import Payments from "./pages/Payments";
+
 import Proposals from "./pages/Proposals";
 import ProposalDetails from "./pages/ProposalDetails";
 import ProposalForm from "./pages/ProposalForm";
-import ClientDashboard from "./pages/ClientDashboard";
+
+/* Client Portal */
 import ClientLayout from "./layouts/ClientLayout";
+import ClientDashboard from "./pages/ClientDashboard";
 import ClientProjects from "./pages/ClientProjects";
 import ClientProjectDetails from "./pages/ClientProjectDetails";
 import ClientEstimates from "./pages/ClientEstimates";
@@ -38,6 +47,11 @@ import ClientProposalDetails from "./pages/ClientProposalDetails";
 
 import "./App.css";
 
+
+/* =========================
+   General Protected Route
+========================= */
+
 function ProtectedRoute({ children }) {
   const { user } = useAuth();
 
@@ -48,29 +62,107 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+
+/* =========================
+   Client Protected Route
+========================= */
+
+function ClientRoute({ children }) {
+  const { user } = useAuth();
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user.role !== "CLIENT") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
+
+/* =========================
+   Application Routes
+========================= */
+
 function AppRoutes() {
   return (
     <Routes>
+
+      {/* =========================
+          Login
+      ========================= */}
+
       <Route path="/login" element={<Login />} />
+
+
+      {/* =========================
+          CLIENT PORTAL
+      ========================= */}
 
       <Route
         element={
-          <ProtectedRoute>
+          <ClientRoute>
             <ClientLayout />
-          </ProtectedRoute>
+          </ClientRoute>
         }
       >
-        <Route path="/client-dashboard" element={<ClientDashboard />} />
-        <Route path="/client-projects" element={<ClientProjects />} />
-        <Route path="/client-projects/:id" element={<ClientProjectDetails />} />
-        <Route path="/client-estimates" element={<ClientEstimates />} />
-        <Route path="/client-estimates/:id" element={<ClientEstimateDetails />} />
-        <Route path="/client-invoices" element={<ClientInvoices />} />
-        <Route path="/client-invoices/:id" element={<ClientInvoiceDetails />} />
-        <Route path="/client-payments" element={<ClientPayments />} />
-        <Route path="/client-proposals" element={<ClientProposals />} />
-        <Route path="/client-proposals/:id" element={<ClientProposalDetails />} />
+        <Route
+          path="/client-dashboard"
+          element={<ClientDashboard />}
+        />
+
+        <Route
+          path="/client-projects"
+          element={<ClientProjects />}
+        />
+
+        <Route
+          path="/client-projects/:id"
+          element={<ClientProjectDetails />}
+        />
+
+        <Route
+          path="/client-estimates"
+          element={<ClientEstimates />}
+        />
+
+        <Route
+          path="/client-estimates/:id"
+          element={<ClientEstimateDetails />}
+        />
+
+        <Route
+          path="/client-invoices"
+          element={<ClientInvoices />}
+        />
+
+        <Route
+          path="/client-invoices/:id"
+          element={<ClientInvoiceDetails />}
+        />
+
+        <Route
+          path="/client-payments"
+          element={<ClientPayments />}
+        />
+
+        <Route
+          path="/client-proposals"
+          element={<ClientProposals />}
+        />
+
+        <Route
+          path="/client-proposals/:id"
+          element={<ClientProposalDetails />}
+        />
       </Route>
+
+
+      {/* =========================
+          HR / EMPLOYEE PORTAL
+      ========================= */}
 
       <Route
         element={
@@ -79,38 +171,179 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/attendance" element={<Attendance />} />
-        <Route path="/leave" element={<Leave />} />
-        <Route path="/payroll" element={<Payroll />} />
-        <Route path="/employees/:id" element={<EmployeeDetails />}/>
-        <Route path="/employees" element={<Employees />} />
-        <Route path="/employees/:id/edit" element={<Employees />}/>
-        <Route path="/reports" element={<Reports />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/attendance-management" element={<AttendanceManagement />}/>
-        <Route path="/projects" element={<Projects />} />
-        <Route path="/clients" element={<Clients />} />
-        <Route path="/projects/:id" element={<ProjectDetails />} />
-        <Route path="/estimates" element={<Estimates />} />
-        <Route path="/estimates/:id" element={<EstimateDetails />} />
-        <Route path="/invoices" element={<Invoices />} />
-        <Route path="/invoices/:id" element={<InvoiceDetails />} />
-        <Route path="/invoices/recurring" element={<RecurringInvoices />} />
-        <Route path="/invoices/recurring/:id" element={<RecurringInvoiceDetails />}/>
-        <Route path="/payments" element={<Payments />} />
-        <Route path="/proposals" element={<Proposals />} />
-        <Route path="/proposals/new" element={<ProposalForm />} />
-        <Route path="/proposals/:id/edit" element={<ProposalForm />} />
-        <Route path="/proposals/:id" element={<ProposalDetails />} /> 
-  
+
+        {/* Dashboard */}
+        <Route
+          path="/dashboard"
+          element={<Dashboard />}
+        />
+
+
+        {/* Attendance */}
+        <Route
+          path="/attendance"
+          element={<Attendance />}
+        />
+
+        <Route
+          path="/attendance-management"
+          element={<AttendanceManagement />}
+        />
+
+
+        {/* Leave */}
+        <Route
+          path="/leave"
+          element={<Leave />}
+        />
+
+
+        {/* Payroll */}
+        <Route
+          path="/payroll"
+          element={<Payroll />}
+        />
+
+
+        {/* Employees */}
+        <Route
+          path="/employees"
+          element={<Employees />}
+        />
+
+        <Route
+          path="/employees/:id"
+          element={<EmployeeDetails />}
+        />
+
+        <Route
+          path="/employees/:id/edit"
+          element={<Employees />}
+        />
+
+
+        {/* Reports */}
+        <Route
+          path="/reports"
+          element={<Reports />}
+        />
+
+
+        {/* Settings */}
+        <Route
+          path="/settings"
+          element={<Settings />}
+        />
+
+
+        {/* Projects */}
+        <Route
+          path="/projects"
+          element={<Projects />}
+        />
+
+        <Route
+          path="/projects/:id"
+          element={<ProjectDetails />}
+        />
+
+
+        {/* Clients */}
+        <Route
+          path="/clients"
+          element={<Clients />}
+        />
+
+
+        {/* Estimates */}
+        <Route
+          path="/estimates"
+          element={<Estimates />}
+        />
+
+        <Route
+          path="/estimates/:id"
+          element={<EstimateDetails />}
+        />
+
+
+        {/* Invoices */}
+        <Route
+          path="/invoices"
+          element={<Invoices />}
+        />
+
+        <Route
+          path="/invoices/:id"
+          element={<InvoiceDetails />}
+        />
+
+
+        {/* Recurring Invoices */}
+        <Route
+          path="/invoices/recurring"
+          element={<RecurringInvoices />}
+        />
+
+        <Route
+          path="/invoices/recurring/:id"
+          element={<RecurringInvoiceDetails />}
+        />
+
+
+        {/* Payments */}
+        <Route
+          path="/payments"
+          element={<Payments />}
+        />
+
+
+        {/* Proposals */}
+        <Route
+          path="/proposals"
+          element={<Proposals />}
+        />
+
+        <Route
+          path="/proposals/new"
+          element={<ProposalForm />}
+        />
+
+        <Route
+          path="/proposals/:id/edit"
+          element={<ProposalForm />}
+        />
+
+        <Route
+          path="/proposals/:id"
+          element={<ProposalDetails />}
+        />
+
       </Route>
 
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+
+      {/* =========================
+          DEFAULT ROUTES
+      ========================= */}
+
+      <Route
+        path="/"
+        element={<Navigate to="/dashboard" replace />}
+      />
+
+      <Route
+        path="*"
+        element={<Navigate to="/dashboard" replace />}
+      />
+
     </Routes>
   );
 }
+
+
+/* =========================
+   Main Application
+========================= */
 
 function App() {
   return (
