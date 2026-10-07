@@ -228,6 +228,67 @@ class InvoiceDetailView(
             .prefetch_related("items")
         )
 
+
+class ClientInvoiceListView(generics.ListAPIView):
+    serializer_class = InvoiceSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != "CLIENT":
+            return Invoice.objects.none()
+
+        client = getattr(
+            self.request.user,
+            "client_profile",
+            None,
+        )
+
+        if not client:
+            return Invoice.objects.none()
+
+        return (
+            Invoice.objects
+            .filter(client=client)
+            .select_related(
+                "client",
+                "project",
+                "estimate",
+                "created_by",
+            )
+            .prefetch_related("items")
+        )
+
+
+class ClientInvoiceDetailView(generics.RetrieveAPIView):
+    serializer_class = InvoiceSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != "CLIENT":
+            return Invoice.objects.none()
+
+        client = getattr(
+            self.request.user,
+            "client_profile",
+            None,
+        )
+
+        if not client:
+            return Invoice.objects.none()
+
+        return (
+            Invoice.objects
+            .filter(client=client)
+            .select_related(
+                "client",
+                "project",
+                "estimate",
+                "created_by",
+            )
+            .prefetch_related("items")
+        )
+
+
 class RecurringInvoiceListCreateView(generics.ListCreateAPIView):
     serializer_class = RecurringInvoiceSerializer
     permission_classes = [IsAuthenticated]

@@ -30,6 +30,8 @@ import ClientProjects from "./pages/ClientProjects";
 import ClientProjectDetails from "./pages/ClientProjectDetails";
 import ClientEstimates from "./pages/ClientEstimates";
 import ClientEstimateDetails from "./pages/ClientEstimateDetails";
+import ClientInvoices from "./pages/ClientInvoices";
+import ClientInvoiceDetails from "./pages/ClientInvoiceDetails";
 
 import "./App.css";
 
@@ -60,6 +62,8 @@ function AppRoutes() {
         <Route path="/client-projects/:id" element={<ClientProjectDetails />} />
         <Route path="/client-estimates" element={<ClientEstimates />} />
         <Route path="/client-estimates/:id" element={<ClientEstimateDetails />} />
+        <Route path="/client-invoices" element={<ClientInvoices />} />
+        <Route path="/client-invoices/:id" element={<ClientInvoiceDetails />} />
       </Route>
 
       <Route
