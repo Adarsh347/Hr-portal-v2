@@ -28,6 +28,8 @@ import ClientDashboard from "./pages/ClientDashboard";
 import ClientLayout from "./layouts/ClientLayout";
 import ClientProjects from "./pages/ClientProjects";
 import ClientProjectDetails from "./pages/ClientProjectDetails";
+import ClientEstimates from "./pages/ClientEstimates";
+import ClientEstimateDetails from "./pages/ClientEstimateDetails";
 
 import "./App.css";
 
@@ -56,6 +58,8 @@ function AppRoutes() {
         <Route path="/client-dashboard" element={<ClientDashboard />} />
         <Route path="/client-projects" element={<ClientProjects />} />
         <Route path="/client-projects/:id" element={<ClientProjectDetails />} />
+        <Route path="/client-estimates" element={<ClientEstimates />} />
+        <Route path="/client-estimates/:id" element={<ClientEstimateDetails />} />
       </Route>
 
       <Route
