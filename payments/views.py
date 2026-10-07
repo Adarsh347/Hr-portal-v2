@@ -139,3 +139,53 @@ class PaymentDetailView(generics.RetrieveUpdateDestroyAPIView):
         )
 
         sync_invoice_payment_state(invoice)
+
+
+class ClientPaymentListView(generics.ListAPIView):
+    serializer_class = PaymentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != "CLIENT":
+            return Payment.objects.none()
+
+        client = getattr(self.request.user, "client_profile", None)
+
+        if not client:
+            return Payment.objects.none()
+
+        return (
+            Payment.objects
+            .filter(invoice__client=client)
+            .select_related(
+                "invoice",
+                "invoice__client",
+                "invoice__project",
+                "created_by",
+            )
+        )
+
+
+class ClientPaymentDetailView(generics.RetrieveAPIView):
+    serializer_class = PaymentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != "CLIENT":
+            return Payment.objects.none()
+
+        client = getattr(self.request.user, "client_profile", None)
+
+        if not client:
+            return Payment.objects.none()
+
+        return (
+            Payment.objects
+            .filter(invoice__client=client)
+            .select_related(
+                "invoice",
+                "invoice__client",
+                "invoice__project",
+                "created_by",
+            )
+        )
