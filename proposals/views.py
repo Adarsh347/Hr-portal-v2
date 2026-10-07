@@ -3,6 +3,9 @@ from rest_framework.permissions import IsAuthenticated
 
 from .models import Proposal
 from .serializers import ProposalSerializer
+from rest_framework.response import Response
+from rest_framework import status
+from django.utils import timezone
 
 
 class ProposalListCreateView(
@@ -87,4 +90,146 @@ class ProposalDetailView(
                 "created_by",
             )
             .prefetch_related("items")
+        )
+
+class ClientProposalListView(generics.ListAPIView):
+    serializer_class = ProposalSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != "CLIENT":
+            return Proposal.objects.none()
+
+        client = getattr(
+            self.request.user,
+            "client_profile",
+            None,
+        )
+
+        if not client:
+            return Proposal.objects.none()
+
+        return (
+            Proposal.objects
+            .filter(client=client)
+            .select_related(
+                "client",
+                "project",
+                "estimate",
+                "created_by",
+            )
+            .prefetch_related("items")
+        )
+
+
+class ClientProposalDetailView(generics.RetrieveAPIView):
+    serializer_class = ProposalSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != "CLIENT":
+            return Proposal.objects.none()
+
+        client = getattr(
+            self.request.user,
+            "client_profile",
+            None,
+        )
+
+        if not client:
+            return Proposal.objects.none()
+
+        return (
+            Proposal.objects
+            .filter(client=client)
+            .select_related(
+                "client",
+                "project",
+                "estimate",
+                "created_by",
+            )
+            .prefetch_related("items")
+        )
+
+class ClientProposalActionView(generics.GenericAPIView):
+    serializer_class = ProposalSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != "CLIENT":
+            return Proposal.objects.none()
+
+        client = getattr(
+            self.request.user,
+            "client_profile",
+            None,
+        )
+
+        if not client:
+            return Proposal.objects.none()
+
+        return Proposal.objects.filter(
+            client=client
+        )
+
+    def post(self, request, pk):
+        proposal = self.get_object()
+
+        action = request.data.get("action")
+
+        if action not in ["ACCEPT", "DECLINE"]:
+            return Response(
+                {
+                    "detail": (
+                        "Action must be ACCEPT or DECLINE."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if proposal.status != Proposal.Status.SENT:
+            return Response(
+                {
+                    "detail": (
+                        "Only sent proposals can be "
+                        "accepted or declined."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if (
+            proposal.expiry_date
+            and proposal.expiry_date
+            < timezone.localdate()
+        ):
+            proposal.status = Proposal.Status.EXPIRED
+            proposal.save(
+                update_fields=[
+                    "status",
+                    "updated_at",
+                ]
+            )
+
+            return Response(
+                {
+                    "detail": "This proposal has expired."
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if action == "ACCEPT":
+            proposal.status = Proposal.Status.ACCEPTED
+        else:
+            proposal.status = Proposal.Status.DECLINED
+
+        proposal.save(
+            update_fields=[
+                "status",
+                "updated_at",
+            ]
+        )
+
+        return Response(
+            ProposalSerializer(proposal).data
         )
