@@ -26,6 +26,8 @@ import ProposalDetails from "./pages/ProposalDetails";
 import ProposalForm from "./pages/ProposalForm";
 import ClientDashboard from "./pages/ClientDashboard";
 import ClientLayout from "./layouts/ClientLayout";
+import ClientProjects from "./pages/ClientProjects";
+import ClientProjectDetails from "./pages/ClientProjectDetails";
 
 import "./App.css";
 
@@ -51,10 +53,9 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route
-          path="/client-dashboard"
-          element={<ClientDashboard />}
-        />
+        <Route path="/client-dashboard" element={<ClientDashboard />} />
+        <Route path="/client-projects" element={<ClientProjects />} />
+        <Route path="/client-projects/:id" element={<ClientProjectDetails />} />
       </Route>
 
       <Route
