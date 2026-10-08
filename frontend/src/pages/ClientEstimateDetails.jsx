@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../services/api";
+import { downloadBlobResponse, getPdfDownloadError } from "../services/download";
 
 function ClientEstimateDetails() {
   const { id } = useParams();
@@ -10,6 +11,8 @@ function ClientEstimateDetails() {
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState(false);
   const [acting, setActing] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState("");
 
   const loadEstimate = async () => {
     const response = await api.get(`estimates/client/${id}/`);
@@ -58,6 +61,25 @@ function ClientEstimateDetails() {
       );
     } finally {
       setActing(false);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    setPdfError("");
+    try {
+      const response = await api.get(`estimates/client/${id}/pdf/`, {
+        responseType: "blob",
+      });
+      downloadBlobResponse(
+        response,
+        `estimate-${estimate.estimate_number}.pdf`
+      );
+    } catch (err) {
+      console.error("Client Estimate PDF download failed:", err);
+      setPdfError(getPdfDownloadError(err.response?.status));
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -136,6 +158,17 @@ function ClientEstimateDetails() {
             {actionMessage}
           </p>
         )}
+
+        <div style={{ marginTop: "18px" }}>
+          <button onClick={handleDownloadPdf} disabled={downloadingPdf}>
+            {downloadingPdf ? "Preparing PDF..." : "Download PDF"}
+          </button>
+          {pdfError && (
+            <p role="alert" style={{ color: "crimson", marginTop: "10px" }}>
+              {pdfError}
+            </p>
+          )}
+        </div>
 
         {estimate.status === "SENT" && (
           <div style={{ display: "flex", gap: "12px", marginTop: "18px" }}>

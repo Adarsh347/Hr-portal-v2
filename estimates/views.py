@@ -1,11 +1,13 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.http import FileResponse
 from rest_framework import generics, permissions
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Estimate
+from .pdf import generate_estimate_pdf
 from .serializers import EstimateSerializer
 
 
@@ -116,6 +118,40 @@ class ClientEstimateDetailView(generics.RetrieveAPIView):
                 "created_by",
             )
             .prefetch_related("items")
+        )
+
+
+class EstimatePDFView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsEstimateStaff]
+
+    def get(self, request, pk):
+        estimate = get_object_or_404(
+            Estimate.objects.select_related("client", "project").prefetch_related("items"),
+            pk=pk,
+        )
+        return FileResponse(
+            generate_estimate_pdf(estimate),
+            as_attachment=True,
+            filename=f"estimate-{estimate.estimate_number}.pdf",
+            content_type="application/pdf",
+        )
+
+
+class ClientEstimatePDFView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsEstimateClient]
+
+    def get(self, request, pk):
+        estimate = get_object_or_404(
+            Estimate.objects.select_related("client", "project")
+            .prefetch_related("items"),
+            pk=pk,
+            client=request.user.client_profile,
+        )
+        return FileResponse(
+            generate_estimate_pdf(estimate),
+            as_attachment=True,
+            filename=f"estimate-{estimate.estimate_number}.pdf",
+            content_type="application/pdf",
         )
 
 

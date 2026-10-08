@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
+import { downloadBlobResponse, getPdfDownloadError } from "../services/download";
 import "./EstimateDetails.css";
 
 const statusLabel = {
@@ -31,6 +32,8 @@ export default function EstimateDetails() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState("");
 
   const [form, setForm] = useState(null);
 
@@ -187,6 +190,25 @@ export default function EstimateDetails() {
     }
   }
 
+  async function handleDownloadPdf() {
+    setDownloadingPdf(true);
+    setPdfError("");
+    try {
+      const response = await api.get(`estimates/${id}/pdf/`, {
+        responseType: "blob",
+      });
+      downloadBlobResponse(
+        response,
+        `estimate-${estimate.estimate_number}.pdf`
+      );
+    } catch (error) {
+      console.error("Failed to download Estimate PDF:", error);
+      setPdfError(getPdfDownloadError(error.response?.status));
+    } finally {
+      setDownloadingPdf(false);
+    }
+  }
+
   async function handleDelete() {
     const confirmed = window.confirm(
       "Are you sure you want to delete this estimate?"
@@ -238,6 +260,9 @@ export default function EstimateDetails() {
         <div className="estimate-actions">
           {!editing && (
             <>
+              <button onClick={handleDownloadPdf} disabled={downloadingPdf}>
+                {downloadingPdf ? "Preparing PDF..." : "Download PDF"}
+              </button>
               {estimate.status === "DRAFT" && (
                 <button onClick={handleSend} disabled={sending}>
                   {sending ? "Sending..." : "Send to Client"}
@@ -257,6 +282,8 @@ export default function EstimateDetails() {
           )}
         </div>
       </div>
+
+      {pdfError && <p role="alert" className="estimate-pdf-error">{pdfError}</p>}
 
       {editing ? (
         <div className="estimate-edit-form">

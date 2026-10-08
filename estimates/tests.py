@@ -1,6 +1,7 @@
 from datetime import date
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+import re
 from threading import Barrier
 
 from django.db import close_old_connections
@@ -12,7 +13,7 @@ from rest_framework.test import APIClient, APITestCase
 from accounts.models import User
 from projects.models import Client, Project
 
-from .models import Estimate, EstimateRequest
+from .models import Estimate, EstimateItem, EstimateRequest
 
 
 class EstimateRequestAPITests(APITestCase):
@@ -659,3 +660,202 @@ class EstimateNumberingConcurrencyTests(TransactionTestCase):
             set(generated_numbers),
             {f"EST-{number:03d}" for number in range(1, 7)},
         )
+
+
+class EstimatePDFTests(APITestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username="pdf_staff",
+            email="pdf-staff@example.com",
+            password="password",
+            role=User.Role.HR_ADMIN,
+        )
+        self.client_user = User.objects.create_user(
+            username="pdf_client",
+            email="pdf-client@example.com",
+            password="password",
+            role=User.Role.CLIENT,
+        )
+        self.client_profile = Client.objects.create(
+            user=self.client_user,
+            name="PDF Client",
+            company="Example Company Ltd",
+            email="billing@example.com",
+            phone="+91 98765 43210",
+            address="10 Market Road, Bengaluru",
+        )
+        self.other_client_user = User.objects.create_user(
+            username="other_pdf_client",
+            email="other-pdf-client@example.com",
+            password="password",
+            role=User.Role.CLIENT,
+        )
+        self.other_client_profile = Client.objects.create(
+            user=self.other_client_user,
+            name="Other PDF Client",
+        )
+        self.project = Project.objects.create(
+            name="Portal Refresh Project",
+            code="PDF-PROJECT-001",
+            client=self.client_profile,
+            deadline="2027-05-20",
+        )
+        self.estimate = Estimate.objects.create(
+            estimate_number="EST-PDF-001",
+            client=self.client_profile,
+            project=self.project,
+            issue_date="2026-10-08",
+            expiry_date="2026-11-08",
+            status=Estimate.Status.SENT,
+            subtotal=Decimal("2500.00"),
+            discount=Decimal("100.00"),
+            tax=Decimal("450.00"),
+            total=Decimal("2850.00"),
+            notes="Estimate notes for the client.",
+            terms="Payment is due within 30 days.",
+        )
+        EstimateItem.objects.create(
+            estimate=self.estimate,
+            description="Discovery and planning",
+            quantity=Decimal("2.00"),
+            unit_price=Decimal("1250.00"),
+            amount=Decimal("2500.00"),
+        )
+        self.staff_url = reverse("estimate-pdf", args=[self.estimate.pk])
+        self.client_url = reverse("client-estimate-pdf", args=[self.estimate.pk])
+
+    @staticmethod
+    def pdf_bytes(response):
+        return b"".join(response.streaming_content)
+
+    def assert_pdf_response(self, response, expected_filename):
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn(
+            f'attachment; filename="{expected_filename}"',
+            response["Content-Disposition"],
+        )
+        content = self.pdf_bytes(response)
+        self.assertTrue(content.startswith(b"%PDF-"))
+        self.assertGreater(len(content), 100)
+        return content
+
+    def test_authorized_staff_can_download_pdf_with_estimate_content(self):
+        self.client.force_authenticate(user=self.staff)
+        content = self.assert_pdf_response(
+            self.client.get(self.staff_url),
+            "estimate-EST-PDF-001.pdf",
+        )
+
+        for expected_text in (
+            "EST-PDF-001",
+            "Issue date",
+            "2026-10-08",
+            "Expiry date",
+            "2026-11-08",
+            "Sent",
+            "PDF Client",
+            "Example Company Ltd",
+            "billing@example.com",
+            "+91 98765 43210",
+            "10 Market Road, Bengaluru",
+            "Portal Refresh Project",
+            "PDF-PROJECT-001",
+            "Discovery and planning",
+            "2.00",
+            "INR 1,250.00",
+            "INR 2,500.00",
+            "INR 100.00",
+            "INR 450.00",
+            "INR 2,850.00",
+            "Estimate notes for the client.",
+            "Payment is due within 30 days.",
+        ):
+            self.assertIn(expected_text.encode(), content)
+
+    def test_all_authorized_staff_roles_can_download(self):
+        for index, role in enumerate(("HR", User.Role.HR_ADMIN, User.Role.MANAGER, User.Role.SUPER_ADMIN)):
+            user = User.objects.create_user(
+                username=f"pdf_authorized_{index}",
+                email=f"pdf-authorized-{index}@example.com",
+                password="password",
+                role=role,
+            )
+            self.client.force_authenticate(user=user)
+            response = self.client.get(self.staff_url)
+            self.assertEqual(response.status_code, status.HTTP_200_OK, role)
+            self.assertEqual(response["Content-Type"], "application/pdf")
+
+    def test_unauthenticated_user_cannot_download_pdf(self):
+        response = self.client.get(self.staff_url)
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertNotEqual(response.get("Content-Type"), "application/pdf")
+
+    def test_unauthorized_roles_cannot_download_staff_pdf(self):
+        for index, role in enumerate((User.Role.EMPLOYEE, User.Role.FINANCE, User.Role.RECRUITER, User.Role.CLIENT)):
+            user = self.client_user if role == User.Role.CLIENT else User.objects.create_user(
+                username=f"pdf_unauthorized_{index}",
+                email=f"pdf-unauthorized-{index}@example.com",
+                password="password",
+                role=role,
+            )
+            self.client.force_authenticate(user=user)
+            response = self.client.get(self.staff_url)
+            self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN, role)
+            self.assertNotEqual(response.get("Content-Type"), "application/pdf")
+
+    def test_client_can_download_own_pdf_but_not_another_clients_pdf(self):
+        self.client.force_authenticate(user=self.client_user)
+        own_response = self.client.get(self.client_url)
+        self.assert_pdf_response(own_response, "estimate-EST-PDF-001.pdf")
+
+        other_estimate = Estimate.objects.create(
+            estimate_number="EST-PDF-OTHER",
+            client=self.other_client_profile,
+            issue_date="2026-10-08",
+        )
+        other_url = reverse("client-estimate-pdf", args=[other_estimate.pk])
+        other_response = self.client.get(other_url)
+        self.assertEqual(other_response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertNotEqual(other_response.get("Content-Type"), "application/pdf")
+
+    def test_optional_fields_do_not_break_pdf_and_project_deadline_is_not_expiry(self):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-PDF-OPTIONAL",
+            client=self.other_client_profile,
+            issue_date="2026-10-08",
+        )
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.get(reverse("estimate-pdf", args=[estimate.pk]))
+        content = self.assert_pdf_response(response, "estimate-EST-PDF-OPTIONAL.pdf")
+        self.assertIn(b"Other PDF Client", content)
+        self.assertNotIn(b"Expiry date", content)
+
+    def test_long_line_item_list_generates_multiple_pdf_pages(self):
+        EstimateItem.objects.bulk_create(
+            [
+                EstimateItem(
+                    estimate=self.estimate,
+                    description=f"Long service description number {index} " + ("with additional detail " * 4),
+                    quantity=Decimal("1.00"),
+                    unit_price=Decimal("25.00"),
+                    amount=Decimal("25.00"),
+                )
+                for index in range(90)
+            ]
+        )
+        self.client.force_authenticate(user=self.staff)
+
+        response = self.client.get(self.staff_url)
+        content = self.assert_pdf_response(response, "estimate-EST-PDF-001.pdf")
+
+        self.assertGreaterEqual(len(re.findall(rb"/Type\s*/Page\b", content)), 2)
+
+    def test_missing_estimate_returns_normal_api_error(self):
+        self.client.force_authenticate(user=self.staff)
+
+        response = self.client.get(reverse("estimate-pdf", args=[999999]))
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertNotEqual(response.get("Content-Type"), "application/pdf")
