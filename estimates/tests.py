@@ -1,9 +1,13 @@
 from datetime import date
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from threading import Barrier
 
+from django.db import close_old_connections
+from django.test import TransactionTestCase
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
 from accounts.models import User
 from projects.models import Client, Project
@@ -482,3 +486,176 @@ class EstimateAccessLifecycleTests(APITestCase):
             )
             response = self.client.post(reverse("estimate-send", args=[estimate.pk]), {}, format="json")
             self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class EstimateNumberingTests(APITestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username="numbering_staff",
+            email="numbering-staff@example.com",
+            password="password",
+            role=User.Role.HR_ADMIN,
+        )
+        client_user = User.objects.create_user(
+            username="numbering_client",
+            email="numbering-client@example.com",
+            password="password",
+            role=User.Role.CLIENT,
+        )
+        self.client_profile = Client.objects.create(
+            user=client_user,
+            name="Numbering Client",
+        )
+        self.url = reverse("estimate-list-create")
+        self.client.force_authenticate(user=self.staff)
+
+    def create_payload(self, **overrides):
+        payload = {
+            "client": self.client_profile.id,
+            "issue_date": "2026-10-08",
+            "items": [
+                {
+                    "description": "Consulting",
+                    "quantity": "1",
+                    "unit_price": "100.00",
+                }
+            ],
+        }
+        payload.update(overrides)
+        return payload
+
+    def create_estimate(self, **overrides):
+        return self.client.post(
+            self.url,
+            self.create_payload(**overrides),
+            format="json",
+        )
+
+    def test_first_generated_number_follows_existing_numeric_estimates(self):
+        existing_numbers = ("EST-001", "EST-004", "EST-CLIENT-001")
+        existing = [
+            Estimate.objects.create(
+                estimate_number=number,
+                client=self.client_profile,
+                issue_date="2026-10-01",
+            )
+            for number in existing_numbers
+        ]
+
+        response = self.create_estimate()
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["estimate_number"], "EST-005")
+        for estimate, number in zip(existing, existing_numbers):
+            estimate.refresh_from_db()
+            self.assertEqual(estimate.estimate_number, number)
+
+    def test_numbers_are_sequential_and_unique(self):
+        first = self.create_estimate()
+        second = self.create_estimate()
+        third = self.create_estimate()
+
+        self.assertEqual(
+            [
+                first.data["estimate_number"],
+                second.data["estimate_number"],
+                third.data["estimate_number"],
+            ],
+            ["EST-001", "EST-002", "EST-003"],
+        )
+        self.assertEqual(
+            Estimate.objects.values("estimate_number").distinct().count(),
+            3,
+        )
+
+    def test_non_numeric_client_estimate_number_does_not_advance_sequence(self):
+        Estimate.objects.create(
+            estimate_number="EST-CLIENT-001",
+            client=self.client_profile,
+            issue_date="2026-10-01",
+        )
+
+        response = self.create_estimate()
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["estimate_number"], "EST-001")
+
+    def test_client_supplied_number_cannot_override_generated_value(self):
+        response = self.create_estimate(estimate_number="EST-999")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["estimate_number"], "EST-001")
+
+    def test_existing_estimate_number_cannot_be_changed_during_update(self):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-CLIENT-001",
+            client=self.client_profile,
+            issue_date="2026-10-01",
+        )
+
+        response = self.client.patch(
+            reverse("estimate-detail", args=[estimate.pk]),
+            {"estimate_number": "EST-999", "notes": "Updated"},
+            format="json",
+        )
+
+        estimate.refresh_from_db()
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["estimate_number"], "EST-CLIENT-001")
+        self.assertEqual(estimate.estimate_number, "EST-CLIENT-001")
+
+
+class EstimateNumberingConcurrencyTests(TransactionTestCase):
+    reset_sequences = True
+
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username="concurrent_numbering_staff",
+            email="concurrent-numbering-staff@example.com",
+            password="password",
+            role=User.Role.HR_ADMIN,
+        )
+        client_user = User.objects.create_user(
+            username="concurrent_numbering_client",
+            email="concurrent-numbering-client@example.com",
+            password="password",
+            role=User.Role.CLIENT,
+        )
+        self.client_profile = Client.objects.create(
+            user=client_user,
+            name="Concurrent Numbering Client",
+        )
+        self.url = reverse("estimate-list-create")
+
+    def test_concurrent_creation_generates_distinct_numbers(self):
+        request_barrier = Barrier(6)
+
+        def create_estimate(index):
+            close_old_connections()
+            try:
+                api_client = APIClient()
+                api_client.force_authenticate(user=self.staff)
+                request_barrier.wait(timeout=10)
+                response = api_client.post(
+                    self.url,
+                    {
+                        "client": self.client_profile.pk,
+                        "issue_date": "2026-10-08",
+                        "estimate_number": f"EST-CLIENT-{index}",
+                    },
+                    format="json",
+                )
+                return response.status_code, response.data.get("estimate_number")
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=6) as executor:
+            results = list(executor.map(create_estimate, range(6)))
+
+        self.assertEqual([code for code, _ in results], [status.HTTP_201_CREATED] * 6)
+        generated_numbers = [number for _, number in results]
+        self.assertEqual(len(set(generated_numbers)), 6)
+        self.assertEqual(
+            set(generated_numbers),
+            {f"EST-{number:03d}" for number in range(1, 7)},
+        )

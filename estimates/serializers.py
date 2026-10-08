@@ -1,8 +1,10 @@
+import re
 from decimal import Decimal
 
+from django.db import transaction
 from rest_framework import serializers
 
-from .models import Estimate, EstimateItem
+from .models import Estimate, EstimateItem, EstimateNumberCounter
 
 
 class EstimateItemSerializer(serializers.ModelSerializer):
@@ -75,6 +77,7 @@ class EstimateSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = [
+            "estimate_number",
             "created_by",
             "created_by_name",
             "subtotal",
@@ -122,8 +125,31 @@ class EstimateSerializer(serializers.ModelSerializer):
 
         return obj.created_by.username
 
+    @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop("items", [])
+        counter = EstimateNumberCounter.objects.select_for_update().get(pk=1)
+
+        # Reconcile with existing numbers as a safeguard for legacy or
+        # manually inserted records while the counter row serializes creators.
+        highest_existing_number = 0
+        for existing_number in Estimate.objects.values_list(
+            "estimate_number", flat=True
+        ):
+            match = re.fullmatch(r"EST-(\d+)", existing_number)
+            if match:
+                highest_existing_number = max(
+                    highest_existing_number,
+                    int(match.group(1)),
+                )
+
+        number_to_use = max(
+            counter.next_number,
+            highest_existing_number + 1,
+        )
+        validated_data["estimate_number"] = f"EST-{number_to_use:03d}"
+        counter.next_number = number_to_use + 1
+        counter.save(update_fields=["next_number"])
 
         estimate = Estimate.objects.create(
             **validated_data

@@ -95,6 +95,15 @@ class Estimate(models.Model):
         return self.estimate_number
 
 
+class EstimateNumberCounter(models.Model):
+    id = models.PositiveSmallIntegerField(
+        primary_key=True,
+        default=1,
+        editable=False,
+    )
+    next_number = models.PositiveBigIntegerField(default=1)
+
+
 class EstimateItem(models.Model):
     estimate = models.ForeignKey(
         Estimate,

@@ -137,7 +137,6 @@ export default function EstimateDetails() {
       setSaving(true);
 
       const payload = {
-        estimate_number: form.estimate_number,
         client: Number(form.client),
         project: form.project ? Number(form.project) : null,
         issue_date: form.issue_date,
@@ -267,9 +266,8 @@ export default function EstimateDetails() {
             <label>
               Estimate Number
               <input
-                name="estimate_number"
-                value={form.estimate_number}
-                onChange={handleChange}
+                value={estimate.estimate_number}
+                readOnly
               />
             </label>
 

@@ -10,7 +10,6 @@ const emptyItem = () => ({
 });
 
 const initialForm = {
-  estimate_number: "",
   client: "",
   project: "",
   issue_date: new Date().toISOString().split("T")[0],
@@ -167,11 +166,6 @@ function Estimates() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (!form.estimate_number.trim()) {
-      alert("Please enter an estimate number.");
-      return;
-    }
-
     if (!form.client) {
       alert("Please select a client.");
       return;
@@ -193,8 +187,6 @@ function Estimates() {
       setSubmitting(true);
 
       const payload = {
-        estimate_number:
-          form.estimate_number.trim(),
         client: Number(form.client),
         project: form.project
           ? Number(form.project)
@@ -294,17 +286,8 @@ function Estimates() {
 
           <div className="estimate-form-grid">
             <div className="estimate-field">
-              <label>Estimate Number *</label>
-              <input
-                type="text"
-                name="estimate_number"
-                value={
-                  form.estimate_number
-                }
-                onChange={handleChange}
-                placeholder="e.g. EST-002"
-                required
-              />
+              <label>Estimate Number</label>
+              <p>Generated automatically when the estimate is created.</p>
             </div>
 
             <div className="estimate-field">
