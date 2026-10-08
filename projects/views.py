@@ -70,20 +70,32 @@ class MilestoneDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
 
-class TaskListCreateView(generics.ListCreateAPIView):
-    queryset = Task.objects.all()
-    serializer_class = TaskSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-    def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
-
-
 class TaskDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Task.objects.all()
     serializer_class = TaskSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def perform_update(self, serializer):
+        old_assignee = self.get_object().assigned_to
+
+        task = serializer.save()
+
+        new_assignee = task.assigned_to
+
+        if (
+            new_assignee
+            and new_assignee != old_assignee
+            and new_assignee != self.request.user
+        ):
+            Notification.objects.create(
+                recipient=new_assignee,
+                notification_type=Notification.NotificationType.TASK,
+                title="Task assigned to you",
+                message=(
+                    f'You have been assigned the task "{task.title}".'
+                ),
+                task=task,
+            )
 
 class RecurringTaskListCreateView(generics.ListCreateAPIView):
     queryset = RecurringTask.objects.all()
@@ -200,9 +212,20 @@ class TaskListCreateView(generics.ListCreateAPIView):
         return queryset
 
     def perform_create(self, serializer):
-        serializer.save(
+        task = serializer.save(
             created_by=self.request.user
         )
+    
+        if task.assigned_to and task.assigned_to != self.request.user:
+            Notification.objects.create(
+                recipient=task.assigned_to,
+                notification_type=Notification.NotificationType.TASK,
+                title="New task assigned",
+                message=(
+                    f'You have been assigned the task "{task.title}".'
+                ),
+                task=task,
+            )
 
 
 class RecurringTaskListCreateView(generics.ListCreateAPIView):
