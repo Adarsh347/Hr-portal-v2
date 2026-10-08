@@ -70,18 +70,25 @@ class MilestoneDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
 
-class TaskDetailView(generics.RetrieveUpdateDestroyAPIView):
+class TaskDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
     queryset = Task.objects.all()
     serializer_class = TaskSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def perform_update(self, serializer):
-        old_assignee = self.get_object().assigned_to
+        task_before_update = self.get_object()
+
+        old_assignee = task_before_update.assigned_to
+        old_status = task_before_update.status
 
         task = serializer.save()
 
         new_assignee = task.assigned_to
+        new_status = task.status
 
+        # Notify when task is assigned to a different user
         if (
             new_assignee
             and new_assignee != old_assignee
@@ -97,6 +104,23 @@ class TaskDetailView(generics.RetrieveUpdateDestroyAPIView):
                 task=task,
             )
 
+        # Notify assigned user when task status changes
+        if (
+            old_status != new_status
+            and new_assignee
+            and new_assignee != self.request.user
+        ):
+            Notification.objects.create(
+                recipient=new_assignee,
+                notification_type=Notification.NotificationType.TASK,
+                title="Task status updated",
+                message=(
+                    f'The task "{task.title}" status changed '
+                    f'from "{old_status}" to "{new_status}".'
+                ),
+                task=task,
+            )
+            
 class RecurringTaskListCreateView(generics.ListCreateAPIView):
     queryset = RecurringTask.objects.all()
     serializer_class = RecurringTaskSerializer
@@ -297,7 +321,9 @@ class TaskCommentListCreateView(generics.ListCreateAPIView):
         )
 
         if task_id:
-            queryset = queryset.filter(task_id=task_id)
+            queryset = queryset.filter(
+                task_id=task_id
+            )
 
         if project_id:
             queryset = queryset.filter(
@@ -307,8 +333,29 @@ class TaskCommentListCreateView(generics.ListCreateAPIView):
         return queryset
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        comment = serializer.save(
+            user=self.request.user
+        )
 
+        task = comment.task
+        assigned_user = task.assigned_to
+
+        # Notify the assigned employee about the new comment
+        if (
+            assigned_user
+            and assigned_user != self.request.user
+        ):
+            Notification.objects.create(
+                recipient=assigned_user,
+                notification_type=Notification.NotificationType.COMMENT,
+                title="New comment on your task",
+                message=(
+                    f'{self.request.user.username} commented on '
+                    f'"{task.title}".'
+                ),
+                task=task,
+                comment=comment,
+            )
 
 class TaskAttachmentListCreateView(generics.ListCreateAPIView):
     serializer_class = TaskAttachmentSerializer
