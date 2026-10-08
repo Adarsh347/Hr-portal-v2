@@ -83,6 +83,27 @@ class EstimateSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def validate_status(self, value):
+        if self.instance is None:
+            if value != Estimate.Status.DRAFT:
+                raise serializers.ValidationError(
+                    "New estimates must start as drafts."
+                )
+            return value
+
+        if value == self.instance.status:
+            return value
+
+        if (
+            self.instance.status == Estimate.Status.SENT
+            and value == Estimate.Status.EXPIRED
+        ):
+            return value
+
+        raise serializers.ValidationError(
+            "Use the estimate lifecycle actions to change status."
+        )
+
     def get_created_by_name(self, obj):
         if not obj.created_by:
             return None

@@ -7,12 +7,19 @@ function ClientEstimateDetails() {
   const [estimate, setEstimate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionError, setActionError] = useState(false);
+  const [acting, setActing] = useState(false);
+
+  const loadEstimate = async () => {
+    const response = await api.get(`estimates/client/${id}/`);
+    setEstimate(response.data);
+  };
 
   useEffect(() => {
-    const loadEstimate = async () => {
+    const load = async () => {
       try {
-        const response = await api.get(`estimates/client/${id}/`);
-        setEstimate(response.data);
+        await loadEstimate();
       } catch (err) {
         console.error("Client estimate details error:", err);
 
@@ -26,8 +33,33 @@ function ClientEstimateDetails() {
       }
     };
 
-    loadEstimate();
+    load();
   }, [id]);
+
+  const handleDecision = async (decision) => {
+    setActing(true);
+    setActionMessage("");
+    setActionError(false);
+    try {
+      const response = await api.post(`estimates/client/${id}/${decision}/`);
+      setEstimate(response.data);
+      await loadEstimate();
+      setActionMessage(
+        decision === "accept"
+          ? "Estimate accepted successfully."
+          : "Estimate declined successfully."
+      );
+    } catch (err) {
+      setActionError(true);
+      setActionMessage(
+        err.response?.data?.status?.[0] ||
+          err.response?.data?.detail ||
+          `Unable to ${decision} this estimate.`
+      );
+    } finally {
+      setActing(false);
+    }
+  };
 
   if (loading) {
     return <div style={{ padding: "24px" }}>Loading estimate...</div>;
@@ -95,6 +127,26 @@ function ClientEstimateDetails() {
             {estimate.status}
           </span>
         </div>
+
+        {actionMessage && (
+          <p
+            role={actionError ? "alert" : "status"}
+            style={{ color: actionError ? "crimson" : "#2563eb", marginTop: "16px" }}
+          >
+            {actionMessage}
+          </p>
+        )}
+
+        {estimate.status === "SENT" && (
+          <div style={{ display: "flex", gap: "12px", marginTop: "18px" }}>
+            <button disabled={acting} onClick={() => handleDecision("accept")}>
+              {acting ? "Updating..." : "Accept Estimate"}
+            </button>
+            <button disabled={acting} onClick={() => handleDecision("decline")}>
+              {acting ? "Updating..." : "Decline Estimate"}
+            </button>
+          </div>
+        )}
 
         <hr
           style={{

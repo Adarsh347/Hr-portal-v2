@@ -15,7 +15,6 @@ const initialForm = {
   project: "",
   issue_date: new Date().toISOString().split("T")[0],
   expiry_date: "",
-  status: "DRAFT",
   notes: "",
   terms: "",
   discount: "0",
@@ -203,7 +202,6 @@ function Estimates() {
         issue_date: form.issue_date,
         expiry_date:
           form.expiry_date || null,
-        status: form.status,
         notes: form.notes.trim(),
         terms: form.terms.trim(),
         discount: form.discount || "0",
@@ -355,31 +353,6 @@ function Estimates() {
                     </option>
                   )
                 )}
-              </select>
-            </div>
-
-            <div className="estimate-field">
-              <label>Status</label>
-              <select
-                name="status"
-                value={form.status}
-                onChange={handleChange}
-              >
-                <option value="DRAFT">
-                  Draft
-                </option>
-                <option value="SENT">
-                  Sent
-                </option>
-                <option value="ACCEPTED">
-                  Accepted
-                </option>
-                <option value="DECLINED">
-                  Declined
-                </option>
-                <option value="EXPIRED">
-                  Expired
-                </option>
               </select>
             </div>
 

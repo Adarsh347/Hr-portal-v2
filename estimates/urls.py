@@ -5,6 +5,9 @@ from .views import (
     EstimateDetailView,
     ClientEstimateListView,
     ClientEstimateDetailView,
+    EstimateSendView,
+    ClientEstimateAcceptView,
+    ClientEstimateDeclineView,
 )
 from .request_views import (
     EstimateRequestApproveView,
@@ -61,6 +64,21 @@ urlpatterns = [
         "client/<int:pk>/",
         ClientEstimateDetailView.as_view(),
         name="client-estimate-detail",
+    ),
+    path(
+        "client/<int:pk>/accept/",
+        ClientEstimateAcceptView.as_view(),
+        name="client-estimate-accept",
+    ),
+    path(
+        "client/<int:pk>/decline/",
+        ClientEstimateDeclineView.as_view(),
+        name="client-estimate-decline",
+    ),
+    path(
+        "<int:pk>/send/",
+        EstimateSendView.as_view(),
+        name="estimate-send",
     ),
     path(
         "<int:pk>/",

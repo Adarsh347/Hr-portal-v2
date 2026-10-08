@@ -1,12 +1,37 @@
+from django.db import transaction
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .models import Estimate
 from .serializers import EstimateSerializer
 
 
+ESTIMATE_STAFF_ROLES = {"HR", "HR_ADMIN", "MANAGER", "SUPER_ADMIN"}
+
+
+class IsEstimateStaff(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return (
+            bool(request.user and request.user.is_authenticated)
+            and request.user.role in ESTIMATE_STAFF_ROLES
+        )
+
+
+class IsEstimateClient(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return (
+            bool(request.user and request.user.is_authenticated)
+            and request.user.role == "CLIENT"
+            and getattr(request.user, "client_profile", None) is not None
+        )
+
+
 class EstimateListCreateView(generics.ListCreateAPIView):
     serializer_class = EstimateSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsEstimateStaff]
 
     def get_queryset(self):
         queryset = Estimate.objects.select_related(
@@ -46,7 +71,7 @@ class EstimateDetailView(
     generics.RetrieveUpdateDestroyAPIView
 ):
     serializer_class = EstimateSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsEstimateStaff]
 
     def get_queryset(self):
         return Estimate.objects.select_related(
@@ -58,20 +83,10 @@ class EstimateDetailView(
 
 class ClientEstimateListView(generics.ListAPIView):
     serializer_class = EstimateSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsEstimateClient]
 
     def get_queryset(self):
-        if self.request.user.role != "CLIENT":
-            return Estimate.objects.none()
-
-        client = getattr(
-            self.request.user,
-            "client_profile",
-            None,
-        )
-
-        if not client:
-            return Estimate.objects.none()
+        client = self.request.user.client_profile
 
         return (
             Estimate.objects
@@ -87,20 +102,10 @@ class ClientEstimateListView(generics.ListAPIView):
 
 class ClientEstimateDetailView(generics.RetrieveAPIView):
     serializer_class = EstimateSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsEstimateClient]
 
     def get_queryset(self):
-        if self.request.user.role != "CLIENT":
-            return Estimate.objects.none()
-
-        client = getattr(
-            self.request.user,
-            "client_profile",
-            None,
-        )
-
-        if not client:
-            return Estimate.objects.none()
+        client = self.request.user.client_profile
 
         return (
             Estimate.objects
@@ -112,3 +117,45 @@ class ClientEstimateDetailView(generics.RetrieveAPIView):
             )
             .prefetch_related("items")
         )
+
+
+class EstimateSendView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsEstimateStaff]
+
+    def post(self, request, pk):
+        with transaction.atomic():
+            estimate = get_object_or_404(
+                Estimate.objects.select_for_update(), pk=pk
+            )
+            if estimate.status != Estimate.Status.DRAFT:
+                raise ValidationError({"status": "Only draft estimates can be sent."})
+            estimate.status = Estimate.Status.SENT
+            estimate.save(update_fields=["status", "updated_at"])
+        return Response(EstimateSerializer(estimate).data)
+
+
+class ClientEstimateDecisionView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsEstimateClient]
+    decision_status = None
+
+    def post(self, request, pk):
+        with transaction.atomic():
+            estimate = Estimate.objects.select_for_update().filter(
+                pk=pk,
+                client=request.user.client_profile,
+            ).first()
+            if estimate is None:
+                raise NotFound("Estimate not found.")
+            if estimate.status != Estimate.Status.SENT:
+                raise ValidationError({"status": "Only sent estimates can be accepted or declined."})
+            estimate.status = self.decision_status
+            estimate.save(update_fields=["status", "updated_at"])
+        return Response(EstimateSerializer(estimate).data)
+
+
+class ClientEstimateAcceptView(ClientEstimateDecisionView):
+    decision_status = Estimate.Status.ACCEPTED
+
+
+class ClientEstimateDeclineView(ClientEstimateDecisionView):
+    decision_status = Estimate.Status.DECLINED

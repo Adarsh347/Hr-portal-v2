@@ -8,7 +8,7 @@ from rest_framework.test import APITestCase
 from accounts.models import User
 from projects.models import Client, Project
 
-from .models import EstimateRequest
+from .models import Estimate, EstimateRequest
 
 
 class EstimateRequestAPITests(APITestCase):
@@ -181,3 +181,304 @@ class EstimateRequestAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["status"], EstimateRequest.Status.REJECTED)
         self.assertTrue(response.data["reviewed_at"])
+
+
+class EstimateAccessLifecycleTests(APITestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username="estimate_staff",
+            email="estimates@example.com",
+            password="password",
+            role=User.Role.HR_ADMIN,
+        )
+        self.client_user = User.objects.create_user(
+            username="estimate_client",
+            email="estimate-client@example.com",
+            password="password",
+            role=User.Role.CLIENT,
+        )
+        self.client_profile = Client.objects.create(
+            user=self.client_user,
+            name="Estimate Client",
+        )
+        self.other_client_user = User.objects.create_user(
+            username="other_estimate_client",
+            email="other-estimate-client@example.com",
+            password="password",
+            role=User.Role.CLIENT,
+        )
+        self.other_client_profile = Client.objects.create(
+            user=self.other_client_user,
+            name="Other Estimate Client",
+        )
+        self.staff_list_url = reverse("estimate-list-create")
+        self.client_list_url = reverse("client-estimate-list")
+
+    def estimate_payload(self, **overrides):
+        payload = {
+            "estimate_number": "EST-TEST-001",
+            "client": self.client_profile.id,
+            "issue_date": "2026-10-08",
+            "expiry_date": "2026-11-08",
+            "notes": "Estimate notes",
+            "terms": "Payment terms",
+            "discount": "10.00",
+            "tax": "5.00",
+            "items": [
+                {
+                    "description": "Consulting",
+                    "quantity": "2",
+                    "unit_price": "100.00",
+                }
+            ],
+        }
+        payload.update(overrides)
+        return payload
+
+    def create_estimate(self, **overrides):
+        self.client.force_authenticate(user=self.staff)
+        return self.client.post(
+            self.staff_list_url,
+            self.estimate_payload(**overrides),
+            format="json",
+        )
+
+    def test_staff_can_list_create_retrieve_update_and_delete_estimate(self):
+        created = self.create_estimate()
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        estimate_id = created.data["id"]
+        self.assertEqual(created.data["status"], Estimate.Status.DRAFT)
+        self.assertEqual(created.data["subtotal"], "200.00")
+        self.assertEqual(created.data["total"], "195.00")
+
+        detail_url = reverse("estimate-detail", args=[estimate_id])
+        self.assertEqual(self.client.get(self.staff_list_url).status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get(detail_url).status_code, status.HTTP_200_OK)
+
+        update_response = self.client.patch(
+            detail_url,
+            {"notes": "Updated notes"},
+            format="json",
+        )
+        self.assertEqual(update_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(update_response.data["notes"], "Updated notes")
+        self.assertEqual(update_response.data["status"], Estimate.Status.DRAFT)
+
+        self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Estimate.objects.filter(pk=estimate_id).exists())
+
+    def test_all_authorized_staff_roles_can_use_general_estimate_api(self):
+        for index, role in enumerate(("HR", User.Role.HR_ADMIN, User.Role.MANAGER, User.Role.SUPER_ADMIN)):
+            user = User.objects.create_user(
+                username=f"estimate_role_{index}",
+                email=f"estimate-role-{index}@example.com",
+                password="password",
+                role=role,
+            )
+            self.client.force_authenticate(user=user)
+            response = self.client.get(self.staff_list_url)
+            self.assertEqual(response.status_code, status.HTTP_200_OK, role)
+
+    def test_unauthorized_roles_cannot_use_general_estimate_endpoints(self):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-PRIVATE-001",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+        )
+        detail_url = reverse("estimate-detail", args=[estimate.pk])
+        payload = self.estimate_payload(estimate_number="EST-UNAUTHORIZED")
+        for index, role in enumerate((User.Role.EMPLOYEE, User.Role.FINANCE, User.Role.RECRUITER, User.Role.CLIENT)):
+            user = self.client_user if role == User.Role.CLIENT else User.objects.create_user(
+                username=f"unauthorized_{index}",
+                email=f"unauthorized-{index}@example.com",
+                password="password",
+                role=role,
+            )
+            self.client.force_authenticate(user=user)
+            self.assertEqual(self.client.get(self.staff_list_url).status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(self.client.post(self.staff_list_url, payload, format="json").status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(self.client.get(detail_url).status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(self.client.patch(detail_url, {"notes": "No"}, format="json").status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_client_estimate_endpoints_are_scoped_and_read_only(self):
+        own = Estimate.objects.create(
+            estimate_number="EST-OWN-001",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+        )
+        other = Estimate.objects.create(
+            estimate_number="EST-OTHER-001",
+            client=self.other_client_profile,
+            issue_date="2026-10-08",
+        )
+        self.client.force_authenticate(user=self.client_user)
+
+        list_response = self.client.get(self.client_list_url)
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["id"] for item in list_response.data], [own.pk])
+        self.assertEqual(
+            self.client.get(reverse("client-estimate-detail", args=[own.pk])).status_code,
+            status.HTTP_200_OK,
+        )
+        self.assertEqual(
+            self.client.get(reverse("client-estimate-detail", args=[other.pk])).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        self.assertEqual(
+            self.client.patch(reverse("client-estimate-detail", args=[other.pk]), {"notes": "No"}, format="json").status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+        self.assertEqual(
+            self.client.delete(reverse("client-estimate-detail", args=[other.pk])).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+    def test_non_client_cannot_use_dedicated_client_estimate_endpoints(self):
+        self.client.force_authenticate(user=self.staff)
+        self.assertEqual(self.client.get(self.client_list_url).status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_normal_update_cannot_change_status_and_terminal_status_stays_unchanged(self):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-STATUS-001",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+            status=Estimate.Status.SENT,
+        )
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.patch(
+            reverse("estimate-detail", args=[estimate.pk]),
+            {"status": Estimate.Status.ACCEPTED},
+            format="json",
+        )
+        estimate.refresh_from_db()
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(estimate.status, Estimate.Status.SENT)
+
+        estimate.status = Estimate.Status.ACCEPTED
+        estimate.save(update_fields=["status"])
+        response = self.client.patch(
+            reverse("estimate-detail", args=[estimate.pk]),
+            {"status": Estimate.Status.DRAFT},
+            format="json",
+        )
+        estimate.refresh_from_db()
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(estimate.status, Estimate.Status.ACCEPTED)
+
+    def test_sent_estimate_can_be_marked_expired_but_other_transitions_are_rejected(self):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-EXPIRE-001",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+            status=Estimate.Status.SENT,
+        )
+        self.client.force_authenticate(user=self.staff)
+        detail_url = reverse("estimate-detail", args=[estimate.pk])
+
+        expired_response = self.client.patch(
+            detail_url,
+            {"status": Estimate.Status.EXPIRED},
+            format="json",
+        )
+        self.assertEqual(expired_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(expired_response.data["status"], Estimate.Status.EXPIRED)
+
+        estimate.refresh_from_db()
+        invalid_response = self.client.patch(
+            detail_url,
+            {"status": Estimate.Status.SENT},
+            format="json",
+        )
+        self.assertEqual(invalid_response.status_code, status.HTTP_400_BAD_REQUEST)
+        estimate.refresh_from_db()
+        self.assertEqual(estimate.status, Estimate.Status.EXPIRED)
+
+    def test_staff_can_send_only_draft_estimates(self):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-SEND-001",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+        )
+        self.client.force_authenticate(user=self.staff)
+        send_url = reverse("estimate-send", args=[estimate.pk])
+        response = self.client.post(send_url, {}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["status"], Estimate.Status.SENT)
+
+        invalid_response = self.client.post(send_url, {}, format="json")
+        self.assertEqual(invalid_response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_non_staff_cannot_send_estimates(self):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-SEND-002",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+        )
+        self.client.force_authenticate(user=self.client_user)
+        response = self.client.post(reverse("estimate-send", args=[estimate.pk]), {}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        estimate.refresh_from_db()
+        self.assertEqual(estimate.status, Estimate.Status.DRAFT)
+
+    def test_client_can_accept_or_decline_sent_estimate(self):
+        accepted = Estimate.objects.create(
+            estimate_number="EST-ACCEPT-001",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+            status=Estimate.Status.SENT,
+        )
+        declined = Estimate.objects.create(
+            estimate_number="EST-DECLINE-001",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+            status=Estimate.Status.SENT,
+        )
+        self.client.force_authenticate(user=self.client_user)
+
+        accepted_response = self.client.post(
+            reverse("client-estimate-accept", args=[accepted.pk]), {}, format="json"
+        )
+        declined_response = self.client.post(
+            reverse("client-estimate-decline", args=[declined.pk]), {}, format="json"
+        )
+        self.assertEqual(accepted_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(accepted_response.data["status"], Estimate.Status.ACCEPTED)
+        self.assertEqual(declined_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(declined_response.data["status"], Estimate.Status.DECLINED)
+
+    def test_client_cannot_decide_draft_or_other_clients_estimate(self):
+        draft = Estimate.objects.create(
+            estimate_number="EST-DRAFT-001",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+        )
+        sent_other = Estimate.objects.create(
+            estimate_number="EST-OTHER-SENT-001",
+            client=self.other_client_profile,
+            issue_date="2026-10-08",
+            status=Estimate.Status.SENT,
+        )
+        self.client.force_authenticate(user=self.client_user)
+
+        for action in ("accept", "decline"):
+            draft_response = self.client.post(
+                reverse(f"client-estimate-{action}", args=[draft.pk]), {}, format="json"
+            )
+            other_response = self.client.post(
+                reverse(f"client-estimate-{action}", args=[sent_other.pk]), {}, format="json"
+            )
+            self.assertEqual(draft_response.status_code, status.HTTP_400_BAD_REQUEST)
+            self.assertEqual(other_response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_terminal_statuses_cannot_be_sent_or_decided_again(self):
+        self.client.force_authenticate(user=self.staff)
+        for index, terminal in enumerate((Estimate.Status.ACCEPTED, Estimate.Status.DECLINED, Estimate.Status.EXPIRED)):
+            estimate = Estimate.objects.create(
+                estimate_number=f"EST-TERMINAL-{index}",
+                client=self.client_profile,
+                issue_date="2026-10-08",
+                status=terminal,
+            )
+            response = self.client.post(reverse("estimate-send", args=[estimate.pk]), {}, format="json")
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

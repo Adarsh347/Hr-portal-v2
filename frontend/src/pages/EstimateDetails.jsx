@@ -3,14 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
 import "./EstimateDetails.css";
 
-const STATUS_OPTIONS = [
-  "DRAFT",
-  "SENT",
-  "ACCEPTED",
-  "DECLINED",
-  "EXPIRED",
-];
-
 const statusLabel = {
   DRAFT: "Draft",
   SENT: "Sent",
@@ -38,6 +30,7 @@ export default function EstimateDetails() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const [form, setForm] = useState(null);
 
@@ -149,7 +142,6 @@ export default function EstimateDetails() {
         project: form.project ? Number(form.project) : null,
         issue_date: form.issue_date,
         expiry_date: form.expiry_date || null,
-        status: form.status,
         notes: form.notes || "",
         terms: form.terms || "",
         discount: form.discount || 0,
@@ -174,6 +166,25 @@ export default function EstimateDetails() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSend() {
+    try {
+      setSending(true);
+      const response = await api.post(`estimates/${id}/send/`);
+      setEstimate(response.data);
+      setForm(response.data);
+      alert("Estimate sent to the client.");
+    } catch (error) {
+      console.error("Failed to send estimate:", error);
+      alert(
+        error.response?.data?.status?.[0] ||
+          error.response?.data?.detail ||
+          "Failed to send estimate."
+      );
+    } finally {
+      setSending(false);
     }
   }
 
@@ -228,6 +239,11 @@ export default function EstimateDetails() {
         <div className="estimate-actions">
           {!editing && (
             <>
+              {estimate.status === "DRAFT" && (
+                <button onClick={handleSend} disabled={sending}>
+                  {sending ? "Sending..." : "Send to Client"}
+                </button>
+              )}
               <button onClick={() => setEditing(true)}>
                 ✏️ Edit
               </button>
@@ -307,21 +323,6 @@ export default function EstimateDetails() {
                 value={form.expiry_date || ""}
                 onChange={handleChange}
               />
-            </label>
-
-            <label>
-              Status
-              <select
-                name="status"
-                value={form.status}
-                onChange={handleChange}
-              >
-                {STATUS_OPTIONS.map((status) => (
-                  <option key={status} value={status}>
-                    {statusLabel[status]}
-                  </option>
-                ))}
-              </select>
             </label>
 
             <label>
