@@ -129,3 +129,64 @@ class EstimateItem(models.Model):
 
     def __str__(self):
         return self.description
+
+
+class EstimateRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        IN_REVIEW = "IN_REVIEW", "In Review"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+        PROJECT_CREATED = "PROJECT_CREATED", "Project Created"
+
+    client = models.ForeignKey(
+        "projects.Client",
+        on_delete=models.CASCADE,
+        related_name="estimate_requests",
+    )
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="submitted_estimate_requests",
+    )
+    requested_project_name = models.CharField(max_length=200)
+    description = models.TextField()
+    requested_budget = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    desired_start_date = models.DateField(null=True, blank=True)
+    desired_deadline = models.DateField(null=True, blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    review_notes = models.TextField(blank=True)
+    rejection_reason = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_estimate_requests",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    project = models.ForeignKey(
+        "projects.Project",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="source_estimate_requests",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.requested_project_name} ({self.status})"

@@ -30,6 +30,10 @@ function ClientLayout() {
             🧾 Estimates
           </NavLink>
 
+          <NavLink to="/client-estimate-requests">
+            📝 Estimate Requests
+          </NavLink>
+
           <NavLink to="/client-invoices">
             🧾 Invoices
           </NavLink>

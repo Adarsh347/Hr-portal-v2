@@ -20,6 +20,8 @@ import ProjectDetails from "./pages/ProjectDetails";
 
 import Estimates from "./pages/Estimates";
 import EstimateDetails from "./pages/EstimateDetails";
+import EstimateRequests from "./pages/EstimateRequests";
+import EstimateRequestDetails from "./pages/EstimateRequestDetails";
 
 import Invoices from "./pages/Invoices";
 import InvoiceDetails from "./pages/InvoiceDetails";
@@ -39,6 +41,7 @@ import ClientProjects from "./pages/ClientProjects";
 import ClientProjectDetails from "./pages/ClientProjectDetails";
 import ClientEstimates from "./pages/ClientEstimates";
 import ClientEstimateDetails from "./pages/ClientEstimateDetails";
+import ClientEstimateRequests from "./pages/ClientEstimateRequests";
 import ClientInvoices from "./pages/ClientInvoices";
 import ClientInvoiceDetails from "./pages/ClientInvoiceDetails";
 import ClientPayments from "./pages/ClientPayments";
@@ -76,6 +79,21 @@ function ClientRoute({ children }) {
   }
 
   if (user.role !== "CLIENT") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
+function EstimateRequestStaffRoute({ children }) {
+  const { user } = useAuth();
+  const allowedRoles = ["HR", "HR_ADMIN", "MANAGER", "SUPER_ADMIN"];
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!allowedRoles.includes(user.role)) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -132,6 +150,11 @@ function AppRoutes() {
         <Route
           path="/client-estimates/:id"
           element={<ClientEstimateDetails />}
+        />
+
+        <Route
+          path="/client-estimate-requests"
+          element={<ClientEstimateRequests />}
         />
 
         <Route
@@ -270,6 +293,24 @@ function AppRoutes() {
         <Route
           path="/estimates/:id"
           element={<EstimateDetails />}
+        />
+
+        <Route
+          path="/estimate-requests"
+          element={
+            <EstimateRequestStaffRoute>
+              <EstimateRequests />
+            </EstimateRequestStaffRoute>
+          }
+        />
+
+        <Route
+          path="/estimate-requests/:id"
+          element={
+            <EstimateRequestStaffRoute>
+              <EstimateRequestDetails />
+            </EstimateRequestStaffRoute>
+          }
         />
 
 

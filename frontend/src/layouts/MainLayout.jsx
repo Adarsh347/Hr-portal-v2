@@ -11,6 +11,13 @@ function MainLayout() {
     user?.role === "HR_ADMIN" ||
     user?.role === "SUPER_ADMIN";
 
+  const canReviewEstimateRequests = [
+    "HR",
+    "HR_ADMIN",
+    "MANAGER",
+    "SUPER_ADMIN",
+  ].includes(user?.role);
+
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] =
     useState(false);
@@ -147,6 +154,9 @@ function MainLayout() {
           </NavLink>
           <NavLink to="/clients">👥 Clients</NavLink>
           <NavLink to="/estimates">🧾 Estimates</NavLink>
+          {canReviewEstimateRequests && (
+            <NavLink to="/estimate-requests">📝 Estimate Requests</NavLink>
+          )}
           <NavLink to="/invoices">🧾 Invoices</NavLink>
           <NavLink to="/invoices/recurring">🔁 Recurring Invoices</NavLink>
           <NavLink to="/payments">Payments</NavLink>

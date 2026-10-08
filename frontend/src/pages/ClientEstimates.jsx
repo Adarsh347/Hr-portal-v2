@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../services/api";
+import "./ClientEstimateRequests.css";
 
 function ClientEstimates() {
   const [estimates, setEstimates] = useState([]);
@@ -40,11 +41,17 @@ function ClientEstimates() {
 
   return (
     <div style={{ padding: "24px" }}>
-      <h1>My Estimates</h1>
-
-      <p style={{ color: "#666", marginTop: "8px" }}>
-        View estimates prepared for your account.
-      </p>
+      <div className="client-estimate-list-header">
+        <div>
+          <h1>My Estimates</h1>
+          <p style={{ color: "#666", marginTop: "8px" }}>
+            View estimates prepared for your account.
+          </p>
+        </div>
+        <Link className="client-estimate-cta" to="/client-estimate-requests">
+          Request an Estimate
+        </Link>
+      </div>
 
       {estimates.length === 0 ? (
         <div
