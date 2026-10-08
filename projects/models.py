@@ -441,3 +441,34 @@ class Client(models.Model):
 
     def __str__(self):
         return self.company or self.name
+
+class ProjectFeedback(models.Model):
+    project = models.ForeignKey(
+        "Project",
+        on_delete=models.CASCADE,
+        related_name="client_feedback",
+    )
+    client = models.ForeignKey(
+        "Client",
+        on_delete=models.CASCADE,
+        related_name="project_feedback",
+    )
+    rating = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+    comment = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "client"],
+                name="unique_client_project_feedback",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.project.name} - {self.client.name}"

@@ -142,6 +142,9 @@ function MainLayout() {
           <NavLink to="/projects">
             📁 Projects
           </NavLink>
+          <NavLink to="/project-feedback">
+            ⭐ Project Feedback
+          </NavLink>
           <NavLink to="/clients">👥 Clients</NavLink>
           <NavLink to="/estimates">🧾 Estimates</NavLink>
           <NavLink to="/invoices">🧾 Invoices</NavLink>

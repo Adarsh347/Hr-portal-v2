@@ -30,6 +30,9 @@ from .views import (
     ClientListCreateView,
     ClientDetailView,
     ClientProjectsListView,
+    ClientProjectFeedbackListCreateView,
+    ClientProjectFeedbackDetailView,
+    ProjectFeedbackListView,
 )
 
 
@@ -190,5 +193,20 @@ urlpatterns = [
         "notifications/<int:pk>/",
         NotificationDetailView.as_view(),
         name="notification-detail",
+    ),
+    path(
+        "client-feedback/",
+        ClientProjectFeedbackListCreateView.as_view(),
+        name="client-project-feedback-list-create",
+    ),
+    path(
+        "client-feedback/<int:pk>/",
+        ClientProjectFeedbackDetailView.as_view(),
+        name="client-project-feedback-detail",
+    ),
+    path(
+        "feedback/",
+        ProjectFeedbackListView.as_view(),
+        name="project-feedback-list",
     ),
 ]

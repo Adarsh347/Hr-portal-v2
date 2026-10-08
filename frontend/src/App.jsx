@@ -44,6 +44,7 @@ import ClientInvoiceDetails from "./pages/ClientInvoiceDetails";
 import ClientPayments from "./pages/ClientPayments";
 import ClientProposals from "./pages/ClientProposals";
 import ClientProposalDetails from "./pages/ClientProposalDetails";
+import ProjectFeedback from "./pages/ProjectFeedback";
 
 import "./App.css";
 
@@ -245,6 +246,11 @@ function AppRoutes() {
         <Route
           path="/projects/:id"
           element={<ProjectDetails />}
+        />
+
+        <Route
+          path="/project-feedback"
+          element={<ProjectFeedback />}
         />
 
 

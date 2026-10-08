@@ -15,6 +15,7 @@ from .models import (
     TaskAttachment,
     Notification,
     Client,
+    ProjectFeedback,
 )
 
 
@@ -465,3 +466,68 @@ class NotificationSerializer(serializers.ModelSerializer):
             "recipient",
             "created_at",
         ]
+
+
+class ProjectFeedbackSerializer(serializers.ModelSerializer):
+    client_name = serializers.CharField(
+        source="client.name",
+        read_only=True,
+    )
+    project_name = serializers.CharField(
+        source="project.name",
+        read_only=True,
+    )
+
+    class Meta:
+        model = ProjectFeedback
+        fields = [
+            "id",
+            "project",
+            "project_name",
+            "client",
+            "client_name",
+            "rating",
+            "comment",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "client",
+            "client_name",
+            "created_at",
+            "updated_at",
+        ]
+
+    def validate_rating(self, value):
+        if value is not None and not 1 <= value <= 5:
+            raise serializers.ValidationError(
+                "Rating must be between 1 and 5."
+            )
+        return value
+
+    def validate(self, attrs):
+        request = self.context.get("request")
+    
+        if request and request.user.role == "CLIENT":
+            client = getattr(
+                request.user,
+                "client_profile",
+                None,
+            )
+    
+            project = attrs.get("project")
+    
+            if client and project:
+                exists = ProjectFeedback.objects.filter(
+                    client=client,
+                    project=project,
+                ).exists()
+    
+                if exists:
+                    raise serializers.ValidationError(
+                        {
+                            "detail": "You have already submitted feedback for this project."
+                        }
+                    )
+    
+        return attrs

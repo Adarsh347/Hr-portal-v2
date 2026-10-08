@@ -1,9 +1,12 @@
-from rest_framework import generics, permissions, serializers
+from rest_framework import generics, permissions, serializers ,status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
 from employees.models import Employee
 from accounts.models import User
 from django.db.models import Q
 from rest_framework.response import Response
+from .models import ProjectFeedback
+from .serializers import ProjectFeedbackSerializer
 
 
 
@@ -552,3 +555,116 @@ class ClientProjectsListView(generics.ListAPIView):
         ).prefetch_related(
             "members"
         )
+
+
+class ClientProjectFeedbackListCreateView(generics.ListCreateAPIView):
+    serializer_class = ProjectFeedbackSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != "CLIENT":
+            return ProjectFeedback.objects.none()
+
+        client = getattr(
+            self.request.user,
+            "client_profile",
+            None,
+        )
+
+        if not client:
+            return ProjectFeedback.objects.none()
+
+        queryset = ProjectFeedback.objects.filter(
+            client=client
+        ).select_related(
+            "client",
+            "project",
+        )
+
+        project_id = self.request.query_params.get("project")
+
+        if project_id:
+            queryset = queryset.filter(
+                project_id=project_id
+            )
+
+        return queryset
+
+    def perform_create(self, serializer):
+        if self.request.user.role != "CLIENT":
+            raise PermissionError(
+                "Only clients can submit project feedback."
+            )
+
+        client = getattr(
+            self.request.user,
+            "client_profile",
+            None,
+        )
+
+        if not client:
+            raise PermissionError(
+                "Client profile not found."
+            )
+
+        project = serializer.validated_data["project"]
+
+        if project.client_id != client.id:
+            raise PermissionError(
+                "You can only provide feedback for your own projects."
+            )
+
+        serializer.save(client=client)
+
+
+class ClientProjectFeedbackDetailView(
+    generics.RetrieveUpdateDestroyAPIView
+):
+    serializer_class = ProjectFeedbackSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != "CLIENT":
+            return ProjectFeedback.objects.none()
+
+        client = getattr(
+            self.request.user,
+            "client_profile",
+            None,
+        )
+
+        if not client:
+            return ProjectFeedback.objects.none()
+
+        return ProjectFeedback.objects.filter(
+            client=client
+        ).select_related(
+            "client",
+            "project",
+        )
+
+
+class ProjectFeedbackListView(generics.ListAPIView):
+    serializer_class = ProjectFeedbackSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role not in ["HR_ADMIN", "HR", "MANAGER"]:
+            return ProjectFeedback.objects.none()
+
+        queryset = (
+            ProjectFeedback.objects
+            .select_related("project", "client")
+            .all()
+        )
+
+        project_id = self.request.query_params.get("project")
+        client_id = self.request.query_params.get("client")
+
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+
+        if client_id:
+            queryset = queryset.filter(client_id=client_id)
+
+        return queryset
