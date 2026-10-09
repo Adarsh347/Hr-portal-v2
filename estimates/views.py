@@ -3,10 +3,12 @@ from django.db import transaction
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.http import FileResponse
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from projects.models import Project
 
 from .models import Estimate
 from .pdf import generate_estimate_pdf
@@ -42,7 +44,7 @@ class EstimateListCreateView(generics.ListCreateAPIView):
             "client",
             "project",
             "created_by",
-        ).prefetch_related("items")
+        ).prefetch_related("items", "invoices")
 
         client_id = self.request.query_params.get("client")
         project_id = self.request.query_params.get("project")
@@ -82,7 +84,7 @@ class EstimateDetailView(
             "client",
             "project",
             "created_by",
-        ).prefetch_related("items")
+        ).prefetch_related("items", "invoices")
 
 
 class ClientEstimateListView(generics.ListAPIView):
@@ -100,7 +102,7 @@ class ClientEstimateListView(generics.ListAPIView):
                 "project",
                 "created_by",
             )
-            .prefetch_related("items")
+            .prefetch_related("items", "invoices")
         )
 
 
@@ -119,7 +121,7 @@ class ClientEstimateDetailView(generics.RetrieveAPIView):
                 "project",
                 "created_by",
             )
-            .prefetch_related("items")
+            .prefetch_related("items", "invoices")
         )
 
 
@@ -212,6 +214,60 @@ class EstimateSendView(APIView):
             estimate.save(update_fields=["status", "updated_at"])
 
         return Response(EstimateSerializer(estimate).data)
+
+
+class EstimateCreateProjectView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsEstimateStaff]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        estimate = get_object_or_404(
+            Estimate.objects.select_for_update().select_related(
+                "client", "source_request", "project"
+            ),
+            pk=pk,
+        )
+        if estimate.project_id:
+            return Response(EstimateSerializer(estimate).data)
+        if estimate.status != Estimate.Status.ACCEPTED:
+            raise ValidationError(
+                {"status": "Only accepted estimates can create a project."}
+            )
+
+        source_request = estimate.source_request
+        if source_request and source_request.project_id:
+            estimate.project = source_request.project
+            estimate.save(update_fields=["project", "updated_at"])
+            return Response(EstimateSerializer(estimate).data)
+
+        base_code = f"{estimate.estimate_number}-PROJECT"
+        project_code = base_code
+        suffix = 1
+        while Project.objects.filter(code=project_code).exists():
+            project_code = f"{base_code}-{suffix}"
+            suffix += 1
+
+        project_name = (
+            source_request.requested_project_name
+            if source_request
+            else f"{estimate.client.name} - {estimate.estimate_number}"
+        )[:200]
+        project = Project.objects.create(
+            name=project_name,
+            code=project_code,
+            description=(source_request.description if source_request else estimate.notes),
+            client=estimate.client,
+            start_date=(source_request.desired_start_date if source_request else None),
+            deadline=(source_request.desired_deadline if source_request else None),
+            status=Project.Status.PLANNING,
+            budget=estimate.total,
+        )
+        estimate.project = project
+        estimate.save(update_fields=["project", "updated_at"])
+        return Response(
+            EstimateSerializer(estimate).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 

@@ -41,13 +41,16 @@ function ProjectFeedback() {
     loadFeedback(value);
   };
 
+  const ratedFeedback = feedback.filter(
+    (item) => item.rating !== null && item.rating !== undefined
+  );
   const averageRating =
-    feedback.length > 0
+    ratedFeedback.length > 0
       ? (
-          feedback.reduce(
-            (sum, item) => sum + (item.rating || 0),
+          ratedFeedback.reduce(
+            (sum, item) => sum + Number(item.rating),
             0
-          ) / feedback.length
+          ) / ratedFeedback.length
         ).toFixed(1)
       : "0.0";
 

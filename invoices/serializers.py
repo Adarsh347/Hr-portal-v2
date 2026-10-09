@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from estimates.models import Estimate
+
 from .models import (
     Invoice,
     InvoiceItem,
@@ -72,6 +74,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "issue_date",
             "due_date",
             "status",
+            "pre_payment_status",
             "notes",
             "terms",
             "subtotal",
@@ -80,6 +83,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "total",
             "amount_paid",
             "balance_due",
+            "pre_payment_status",
             "created_by",
             "created_by_name",
             "items",
@@ -117,6 +121,28 @@ class InvoiceSerializer(serializers.ModelSerializer):
         total = obj.total or Decimal("0.00")
         paid = obj.amount_paid or Decimal("0.00")
         return max(total - paid, Decimal("0.00"))
+
+    def validate(self, attrs):
+        estimate = attrs.get("estimate", getattr(self.instance, "estimate", None))
+        client = attrs.get("client", getattr(self.instance, "client", None))
+        if estimate is None:
+            return attrs
+        if estimate.status != Estimate.Status.ACCEPTED:
+            raise serializers.ValidationError({
+                "estimate": "Only accepted estimates can be invoiced."
+            })
+        if client and estimate.client_id != client.id:
+            raise serializers.ValidationError({
+                "client": "The invoice client must match the estimate client."
+            })
+        existing = Invoice.objects.filter(estimate=estimate)
+        if self.instance:
+            existing = existing.exclude(pk=self.instance.pk)
+        if existing.exists():
+            raise serializers.ValidationError({
+                "estimate": "An invoice already exists for this estimate."
+            })
+        return attrs
 
     def create(self, validated_data):
         items_data = validated_data.pop("items", [])
@@ -249,7 +275,7 @@ class RecurringInvoiceSerializer(serializers.ModelSerializer):
         source="created_by.get_full_name",
         read_only=True,
     )
-    items = RecurringInvoiceItemSerializer(many=True)
+    items = RecurringInvoiceItemSerializer(many=True, allow_empty=False)
 
     class Meta:
         model = RecurringInvoice
@@ -283,6 +309,60 @@ class RecurringInvoiceSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def validate_due_days(self, value):
+        if value < 1:
+            raise serializers.ValidationError("Due days must be at least one.")
+        return value
+
+    def validate_discount(self, value):
+        if value < 0:
+            raise serializers.ValidationError("Discount cannot be negative.")
+        return value
+
+    def validate_tax(self, value):
+        if value < 0:
+            raise serializers.ValidationError("Tax cannot be negative.")
+        return value
+
+    def validate(self, attrs):
+        start_date = attrs.get("start_date", getattr(self.instance, "start_date", None))
+        next_date = attrs.get(
+            "next_invoice_date", getattr(self.instance, "next_invoice_date", None)
+        )
+        end_date = attrs.get("end_date", getattr(self.instance, "end_date", None))
+        if start_date and next_date and next_date < start_date:
+            raise serializers.ValidationError(
+                {"next_invoice_date": "Next invoice date cannot precede the start date."}
+            )
+        if end_date and start_date and end_date < start_date:
+            raise serializers.ValidationError(
+                {"end_date": "End date cannot precede the start date."}
+            )
+        if end_date and next_date and end_date < next_date:
+            raise serializers.ValidationError(
+                {"end_date": "End date cannot precede the next invoice date."}
+            )
+
+        items = attrs.get("items")
+        discount = attrs.get("discount", getattr(self.instance, "discount", Decimal("0")))
+        if items is not None:
+            subtotal = sum(
+                (item.get("quantity", Decimal("1")) * item.get("unit_price", Decimal("0")) for item in items),
+                Decimal("0"),
+            )
+        elif self.instance is not None:
+            subtotal = sum(
+                (item.quantity * item.unit_price for item in self.instance.items.all()),
+                Decimal("0"),
+            )
+        else:
+            subtotal = Decimal("0")
+        if discount > subtotal:
+            raise serializers.ValidationError(
+                {"discount": "Discount cannot exceed the recurring invoice subtotal."}
+            )
+        return attrs
 
     def create(self, validated_data):
         items_data = validated_data.pop("items", [])

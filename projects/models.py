@@ -55,6 +55,22 @@ class Project(models.Model):
     def __str__(self):
         return f"{self.code} - {self.name}"
 
+    def recalculate_progress(self):
+        active_tasks = self.tasks.exclude(status=Task.Status.CANCELLED)
+        total_tasks = active_tasks.count()
+        if not total_tasks:
+            progress = 0
+        else:
+            completed_tasks = active_tasks.filter(
+                status=Task.Status.COMPLETED
+            ).count()
+            progress = round(completed_tasks * 100 / total_tasks)
+
+        if self.progress != progress:
+            self.progress = progress
+            self.save(update_fields=["progress", "updated_at"])
+        return progress
+
 
 class Milestone(models.Model):
     class Status(models.TextChoices):

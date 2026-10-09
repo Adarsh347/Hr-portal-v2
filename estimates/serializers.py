@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.db import transaction
 from rest_framework import serializers
 
-from .models import Estimate, EstimateItem, EstimateNumberCounter
+from .models import Estimate, EstimateItem, EstimateNumberCounter, EstimateRequest
 
 
 class EstimateItemSerializer(serializers.ModelSerializer):
@@ -50,6 +50,13 @@ class EstimateSerializer(serializers.ModelSerializer):
         read_only=True,
     )
 
+    source_request = serializers.PrimaryKeyRelatedField(
+        queryset=EstimateRequest.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    invoice = serializers.SerializerMethodField()
+
     created_by_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -61,6 +68,8 @@ class EstimateSerializer(serializers.ModelSerializer):
             "client_name",
             "project",
             "project_name",
+            "source_request",
+            "invoice",
             "issue_date",
             "expiry_date",
             "status",
@@ -78,6 +87,8 @@ class EstimateSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "estimate_number",
+            "source_request",
+            "invoice",
             "created_by",
             "created_by_name",
             "subtotal",
@@ -106,6 +117,11 @@ class EstimateSerializer(serializers.ModelSerializer):
         raise serializers.ValidationError(
             "Use the estimate lifecycle actions to change status."
         )
+
+    def get_invoice(self, obj):
+        invoices = list(obj.invoices.all())
+        invoice = min(invoices, key=lambda item: item.id, default=None)
+        return invoice.id if invoice else None
 
     def get_created_by_name(self, obj):
         if not obj.created_by:

@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from invoices.models import Invoice
+
 from .models import Payment
 
 
@@ -69,6 +71,11 @@ class PaymentSerializer(serializers.ModelSerializer):
 
         if invoice is None:
             return attrs
+
+        if invoice.status == Invoice.Status.CANCELLED:
+            raise serializers.ValidationError({
+                "invoice": "Payments cannot be recorded on a cancelled invoice."
+            })
 
         # Get all payments for this invoice.
         existing_payments = invoice.payments.all()

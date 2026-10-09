@@ -10,11 +10,13 @@ from .views import (
     ClientEstimateDeclineView,
     EstimatePDFView,
     ClientEstimatePDFView,
+    EstimateCreateProjectView,
 )
 from .request_views import (
     EstimateRequestApproveView,
     EstimateRequestDetailView,
     EstimateRequestGenerateProjectView,
+    EstimateRequestCreateEstimateView,
     EstimateRequestListCreateView,
     EstimateRequestRejectView,
     EstimateRequestReviewView,
@@ -53,6 +55,11 @@ urlpatterns = [
         name="estimate-request-generate-project",
     ),
     path(
+        "requests/<int:pk>/create-estimate/",
+        EstimateRequestCreateEstimateView.as_view(),
+        name="estimate-request-create-estimate",
+    ),
+    path(
         "",
         EstimateListCreateView.as_view(),
         name="estimate-list-create",
@@ -86,6 +93,11 @@ urlpatterns = [
         "<int:pk>/send/",
         EstimateSendView.as_view(),
         name="estimate-send",
+    ),
+    path(
+        "<int:pk>/create-project/",
+        EstimateCreateProjectView.as_view(),
+        name="estimate-create-project",
     ),
     path(
         "<int:pk>/pdf/",

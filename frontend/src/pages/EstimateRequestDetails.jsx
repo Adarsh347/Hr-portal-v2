@@ -65,9 +65,14 @@ function EstimateRequestDetails() {
         `estimates/requests/${id}/${action}/`,
         payload
       );
-      setRequest(response.data);
-      setReviewNotes(response.data.review_notes || "");
-      setSuccessMessage("Request updated successfully.");
+      if (action === "create-estimate") {
+        setRequest((current) => ({ ...current, estimate: response.data.id }));
+        setSuccessMessage("Draft estimate created. Add pricing and review it before sending.");
+      } else {
+        setRequest(response.data);
+        setReviewNotes(response.data.review_notes || "");
+        setSuccessMessage("Request updated successfully.");
+      }
     } catch (err) {
       setError(getApiError(err));
     } finally {
@@ -218,8 +223,32 @@ function EstimateRequestDetails() {
               {saving ? "Generating…" : "Generate Project"}
             </button>
           )}
+          {status === "APPROVED" && !request.estimate && (
+            <button
+              className="request-action-button"
+              type="button"
+              disabled={saving}
+              onClick={() => runAction("create-estimate")}
+            >
+              {saving ? "Creating…" : "Create Draft Estimate"}
+            </button>
+          )}
         </div>
       </section>
+
+      {request.estimate && (
+        <section className="estimate-request-project-card">
+          <div className="estimate-request-project-heading">
+            <div>
+              <span>Linked estimate</span>
+              <h2>Estimate #{request.estimate}</h2>
+            </div>
+          </div>
+          <Link to={`/estimates/${request.estimate}`} className="estimate-request-project-link">
+            Open draft estimate →
+          </Link>
+        </section>
+      )}
 
       {request.project && (
         <section className="estimate-request-project-card">

@@ -1,11 +1,24 @@
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated
 
 from invoices.models import Invoice
 from .models import Payment
 from .serializers import PaymentSerializer
+
+
+PAYMENT_STAFF_ROLES = {"HR", "HR_ADMIN", "MANAGER", "SUPER_ADMIN", "FINANCE"}
+
+
+class IsPaymentStaff(BasePermission):
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role in PAYMENT_STAFF_ROLES
+        )
+
 
 def sync_invoice_payment_state(invoice):
     total_paid = sum(
@@ -15,12 +28,39 @@ def sync_invoice_payment_state(invoice):
 
     invoice.amount_paid = min(total_paid, invoice.total)
 
-    if invoice.amount_paid >= invoice.total and invoice.total > 0:
-        invoice.status = Invoice.Status.PAID
-
+    if invoice.status == Invoice.Status.CANCELLED:
+        pass
     elif invoice.amount_paid > 0:
-        invoice.status = Invoice.Status.PARTIALLY_PAID
-
+        if (
+            invoice.pre_payment_status is None
+            and invoice.status not in [
+                Invoice.Status.PAID,
+                Invoice.Status.PARTIALLY_PAID,
+            ]
+        ):
+            invoice.pre_payment_status = (
+                Invoice.Status.OVERDUE
+                if invoice.due_date
+                and invoice.due_date < timezone.localdate()
+                and invoice.status != Invoice.Status.CANCELLED
+                else invoice.status
+            )
+        if invoice.amount_paid >= invoice.total and invoice.total > 0:
+            invoice.status = Invoice.Status.PAID
+        else:
+            invoice.status = Invoice.Status.PARTIALLY_PAID
+    elif invoice.pre_payment_status is not None:
+        invoice.status = invoice.pre_payment_status
+        invoice.pre_payment_status = None
+    elif invoice.status in [
+        Invoice.Status.PAID,
+        Invoice.Status.PARTIALLY_PAID,
+    ]:
+        invoice.status = (
+            Invoice.Status.OVERDUE
+            if invoice.due_date and invoice.due_date < timezone.localdate()
+            else Invoice.Status.SENT
+        )
     elif (
         invoice.due_date
         and invoice.due_date < timezone.localdate()
@@ -28,17 +68,11 @@ def sync_invoice_payment_state(invoice):
     ):
         invoice.status = Invoice.Status.OVERDUE
 
-    elif invoice.status in [
-        Invoice.Status.PAID,
-        Invoice.Status.PARTIALLY_PAID,
-        Invoice.Status.OVERDUE,
-    ]:
-        invoice.status = Invoice.Status.DRAFT
-
     invoice.save(
         update_fields=[
             "amount_paid",
             "status",
+            "pre_payment_status",
             "updated_at",
         ]
     )
@@ -46,7 +80,7 @@ def sync_invoice_payment_state(invoice):
 
 class PaymentListCreateView(generics.ListCreateAPIView):
     serializer_class = PaymentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPaymentStaff]
 
     def get_queryset(self):
         queryset = (
@@ -77,6 +111,15 @@ class PaymentListCreateView(generics.ListCreateAPIView):
         return queryset
 
     @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        try:
+            invoice_id = int(request.data.get("invoice"))
+        except (TypeError, ValueError):
+            invoice_id = None
+        if invoice_id is not None:
+            Invoice.objects.select_for_update().filter(pk=invoice_id).first()
+        return super().create(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         payment = serializer.save(
             created_by=self.request.user
@@ -93,7 +136,7 @@ class PaymentListCreateView(generics.ListCreateAPIView):
 
 class PaymentDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = PaymentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsPaymentStaff]
 
     def get_queryset(self):
         return (
@@ -105,6 +148,29 @@ class PaymentDetailView(generics.RetrieveUpdateDestroyAPIView):
                 "created_by",
             )
         )
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        payment = self.get_object()
+        invoice_ids = {payment.invoice_id}
+        try:
+            target_invoice_id = int(request.data.get("invoice"))
+        except (TypeError, ValueError):
+            target_invoice_id = None
+        if target_invoice_id is not None:
+            invoice_ids.add(target_invoice_id)
+        list(
+            Invoice.objects.select_for_update()
+            .filter(pk__in=invoice_ids)
+            .order_by("pk")
+        )
+        return super().update(request, *args, **kwargs)
+
+    @transaction.atomic
+    def destroy(self, request, *args, **kwargs):
+        payment = self.get_object()
+        Invoice.objects.select_for_update().filter(pk=payment.invoice_id).first()
+        return super().destroy(request, *args, **kwargs)
 
     @transaction.atomic
     def perform_update(self, serializer):

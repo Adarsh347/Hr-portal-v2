@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
+import { downloadBlobResponse } from "../services/download";
 import "./InvoiceDetails.css";
 
 function InvoiceDetails() {
@@ -11,6 +12,8 @@ function InvoiceDetails() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pdfError, setPdfError] = useState("");
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const loadInvoice = async () => {
     try {
@@ -50,6 +53,22 @@ function InvoiceDetails() {
     } catch (err) {
       console.error(err);
       setError("Failed to delete invoice.");
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    setPdfError("");
+    try {
+      const response = await api.get(`invoices/${id}/pdf/`, {
+        responseType: "blob",
+      });
+      downloadBlobResponse(response, `invoice-${invoice.invoice_number}.pdf`);
+    } catch (err) {
+      console.error("Invoice PDF download error:", err);
+      setPdfError("Unable to download invoice PDF. Please try again.");
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -113,6 +132,14 @@ function InvoiceDetails() {
         </div>
 
         <div className="invoice-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf}
+          >
+            {downloadingPdf ? "Preparing PDF..." : "Download PDF"}
+          </button>
           <Link
             to={`/payments?invoice=${invoice.id}`}
             className="secondary-button"
@@ -128,6 +155,8 @@ function InvoiceDetails() {
           </button>
         </div>
       </div>
+
+      {pdfError && <p className="error-message">{pdfError}</p>}
 
       {/* Invoice Summary */}
       <div className="invoice-summary-grid">

@@ -279,91 +279,110 @@ function ClientProjectDetails() {
         )}
 
         {/* Feedback Form */}
-        <form onSubmit={handleSubmitFeedback}>
-
-          <div style={{ marginBottom: "15px" }}>
-            <label
-              htmlFor="rating"
-              style={{
-                display: "block",
-                marginBottom: "6px",
-                fontWeight: "600",
-              }}
-            >
-              Rating
-            </label>
-
-            <select
-              id="rating"
-              value={rating}
-              onChange={(event) =>
-                setRating(event.target.value)
-              }
-              style={{
-                padding: "10px",
-                border: "1px solid #ccc",
-                borderRadius: "6px",
-                width: "100%",
-                maxWidth: "300px",
-              }}
-            >
-              <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
-              <option value="4">⭐⭐⭐⭐ Good</option>
-              <option value="3">⭐⭐⭐ Average</option>
-              <option value="2">⭐⭐ Poor</option>
-              <option value="1">⭐ Very Poor</option>
-            </select>
-          </div>
-
-          <div style={{ marginBottom: "15px" }}>
-            <label
-              htmlFor="comment"
-              style={{
-                display: "block",
-                marginBottom: "6px",
-                fontWeight: "600",
-              }}
-            >
-              Your Feedback
-            </label>
-
-            <textarea
-              id="comment"
-              value={comment}
-              onChange={(event) =>
-                setComment(event.target.value)
-              }
-              placeholder="Write your feedback..."
-              rows={5}
-              required
-              style={{
-                width: "100%",
-                padding: "12px",
-                border: "1px solid #ccc",
-                borderRadius: "6px",
-                resize: "vertical",
-                boxSizing: "border-box",
-              }}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting || !comment.trim()}
+                {feedback.length > 0 ? (
+          <div
             style={{
-              padding: "10px 18px",
-              border: "none",
-              borderRadius: "6px",
-              cursor: submitting
-                ? "not-allowed"
-                : "pointer",
+              padding: "15px",
+              background: "#f8f9fa",
+              borderRadius: "8px",
+              marginTop: "15px",
             }}
           >
-            {submitting
-              ? "Submitting..."
-              : "Submit Feedback"}
-          </button>
-        </form>
+            <strong>Feedback already submitted</strong>
+          
+            <p style={{ marginBottom: 0, color: "#666" }}>
+              You have already submitted feedback for this project.
+              Thank you for sharing your experience.
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmitFeedback}>
+          
+            <div style={{ marginBottom: "15px" }}>
+              <label
+                htmlFor="rating"
+                style={{
+                  display: "block",
+                  marginBottom: "6px",
+                  fontWeight: "600",
+                }}
+              >
+                Rating
+              </label>
+              
+              <select
+                id="rating"
+                value={rating}
+                onChange={(event) =>
+                  setRating(event.target.value)
+                }
+                style={{
+                  padding: "10px",
+                  border: "1px solid #ccc",
+                  borderRadius: "6px",
+                  width: "100%",
+                  maxWidth: "300px",
+                }}
+              >
+                <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+                <option value="4">⭐⭐⭐⭐ Good</option>
+                <option value="3">⭐⭐⭐ Average</option>
+                <option value="2">⭐⭐ Poor</option>
+                <option value="1">⭐ Very Poor</option>
+              </select>
+            </div>
+              
+            <div style={{ marginBottom: "15px" }}>
+              <label
+                htmlFor="comment"
+                style={{
+                  display: "block",
+                  marginBottom: "6px",
+                  fontWeight: "600",
+                }}
+              >
+                Your Feedback
+              </label>
+              
+              <textarea
+                id="comment"
+                value={comment}
+                onChange={(event) =>
+                  setComment(event.target.value)
+                }
+                placeholder="Write your feedback..."
+                rows={5}
+                required
+                style={{
+                  width: "100%",
+                  padding: "12px",
+                  border: "1px solid #ccc",
+                  borderRadius: "6px",
+                  resize: "vertical",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+              
+            <button
+              type="submit"
+              disabled={submitting || !comment.trim()}
+              style={{
+                padding: "10px 18px",
+                border: "none",
+                borderRadius: "6px",
+                cursor: submitting
+                  ? "not-allowed"
+                  : "pointer",
+              }}
+            >
+              {submitting
+                ? "Submitting..."
+                : "Submit Feedback"}
+            </button>
+              
+          </form>
+        )}
       </div>
 
       {/* Previous Feedback */}

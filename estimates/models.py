@@ -29,6 +29,14 @@ class Estimate(models.Model):
         related_name="estimates",
     )
 
+    source_request = models.OneToOneField(
+        "estimates.EstimateRequest",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="generated_estimate",
+    )
+
     issue_date = models.DateField()
     expiry_date = models.DateField(
         null=True,

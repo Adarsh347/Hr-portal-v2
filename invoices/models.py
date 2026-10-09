@@ -38,6 +38,13 @@ class Invoice(models.Model):
         choices=Status.choices,
         default=Status.DRAFT,
     )
+    pre_payment_status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        null=True,
+        blank=True,
+        editable=False,
+    )
     notes = models.TextField(blank=True)
     terms = models.TextField(blank=True)
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=0)

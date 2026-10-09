@@ -52,6 +52,11 @@ class EstimateRequestSerializer(serializers.ModelSerializer):
         source="project.code",
         read_only=True,
     )
+    estimate = serializers.SerializerMethodField()
+
+    def get_estimate(self, obj):
+        estimate = getattr(obj, "generated_estimate", None)
+        return estimate.id if estimate else None
 
     class Meta:
         model = EstimateRequest
@@ -75,6 +80,7 @@ class EstimateRequestSerializer(serializers.ModelSerializer):
             "project",
             "project_name",
             "project_code",
+            "estimate",
             "created_at",
             "updated_at",
         ]

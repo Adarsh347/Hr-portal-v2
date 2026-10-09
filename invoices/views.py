@@ -5,142 +5,126 @@ from .models import Invoice, InvoiceItem, RecurringInvoice
 from .serializers import InvoiceSerializer, RecurringInvoiceSerializer
 
 from datetime import timedelta
-from dateutil.relativedelta import relativedelta
+from io import BytesIO
 
 from django.db import transaction
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from estimates.models import Estimate
+from .services import RecurringInvoiceNotReady, generate_recurring_invoice
+from .pdf import generate_invoice_pdf
+
+INVOICE_STAFF_ROLES = {"HR", "HR_ADMIN", "MANAGER", "SUPER_ADMIN", "FINANCE"}
 
 
+class IsInvoiceStaff(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role in INVOICE_STAFF_ROLES
+        )
 
-def get_next_recurring_date(current_date, frequency):
-    if frequency == RecurringInvoice.Frequency.WEEKLY:
-        return current_date + timedelta(days=7)
 
-    if frequency == RecurringInvoice.Frequency.MONTHLY:
-        return current_date + relativedelta(months=1)
+class InvoiceFromEstimateView(APIView):
+    permission_classes = [IsAuthenticated, IsInvoiceStaff]
 
-    if frequency == RecurringInvoice.Frequency.QUARTERLY:
-        return current_date + relativedelta(months=3)
+    @transaction.atomic
+    def post(self, request, estimate_id):
+        try:
+            estimate = (
+                Estimate.objects.select_for_update()
+                .select_related("client", "project")
+                .prefetch_related("items")
+                .get(pk=estimate_id)
+            )
+        except Estimate.DoesNotExist as exc:
+            return Response(
+                {"detail": "Estimate not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
-    if frequency == RecurringInvoice.Frequency.YEARLY:
-        return current_date + relativedelta(years=1)
+        existing_invoice = (
+            Invoice.objects.filter(estimate=estimate).order_by("id").first()
+        )
+        if existing_invoice:
+            return Response(InvoiceSerializer(existing_invoice).data)
+        if estimate.status != Estimate.Status.ACCEPTED:
+            raise ValidationError(
+                {"status": "Only accepted estimates can create an invoice."}
+            )
+        estimate_items = list(estimate.items.all())
+        if not estimate_items:
+            raise ValidationError(
+                {"items": "Add at least one estimate line item before invoicing."}
+            )
 
-    return current_date
+        issue_date = timezone.localdate()
+        base_number = f"INV-{estimate.estimate_number}"[:46]
+        invoice_number = base_number
+        suffix = 1
+        while Invoice.objects.filter(invoice_number=invoice_number).exists():
+            invoice_number = f"{base_number[:45]}-{suffix}"
+            suffix += 1
+
+        invoice = Invoice.objects.create(
+            invoice_number=invoice_number,
+            client=estimate.client,
+            project=estimate.project,
+            estimate=estimate,
+            issue_date=issue_date,
+            due_date=issue_date + timedelta(days=30),
+            status=Invoice.Status.DRAFT,
+            notes=estimate.notes,
+            terms=estimate.terms,
+            subtotal=estimate.subtotal,
+            discount=estimate.discount,
+            tax=estimate.tax,
+            total=estimate.total,
+            amount_paid=0,
+            created_by=request.user,
+        )
+        InvoiceItem.objects.bulk_create([
+            InvoiceItem(
+                invoice=invoice,
+                description=item.description,
+                quantity=item.quantity,
+                unit_price=item.unit_price,
+                amount=item.amount,
+            )
+            for item in estimate_items
+        ])
+        return Response(
+            InvoiceSerializer(invoice).data,
+            status=status.HTTP_201_CREATED,
+        )
+
 
 
 class RecurringInvoiceGenerateView(generics.GenericAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsInvoiceStaff]
 
-    @transaction.atomic
     def post(self, request, pk):
         try:
-            recurring_invoice = (
-                RecurringInvoice.objects
-                .select_related("client", "project", "estimate")
-                .prefetch_related("items")
-                .get(pk=pk)
-            )
+            invoice = generate_recurring_invoice(pk, request.user)
         except RecurringInvoice.DoesNotExist:
             return Response(
                 {"detail": "Recurring invoice not found."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-
-        if not recurring_invoice.is_active:
+        except RecurringInvoiceNotReady as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if invoice is None:
             return Response(
-                {"detail": "This recurring invoice is inactive."},
+                {"detail": "Recurring invoice has reached its end date."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        today = timezone.localdate()
-
-        if recurring_invoice.end_date:
-            if recurring_invoice.next_invoice_date > recurring_invoice.end_date:
-                recurring_invoice.is_active = False
-                recurring_invoice.save(update_fields=["is_active", "updated_at"])
-
-                return Response(
-                    {"detail": "Recurring invoice has reached its end date."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-        last_invoice = Invoice.objects.order_by("-id").first()
-
-        if last_invoice:
-            try:
-                last_number = int(
-                    last_invoice.invoice_number.split("-")[-1]
-                )
-                next_number = last_number + 1
-            except (ValueError, IndexError):
-                next_number = last_invoice.id + 1
-        else:
-            next_number = 1
-
-        invoice_number = f"INV-{next_number:03d}"
-
-        invoice_date = recurring_invoice.next_invoice_date
-        due_date = invoice_date + timedelta(
-            days=recurring_invoice.due_days
-        )
-
-        subtotal = sum(
-            item.quantity * item.unit_price
-            for item in recurring_invoice.items.all()
-        )
-
-        discount = recurring_invoice.discount
-        tax = recurring_invoice.tax
-        taxable_amount = max(subtotal - discount, 0)
-        total = taxable_amount + tax
-
-        invoice = Invoice.objects.create(
-            invoice_number=invoice_number,
-            client=recurring_invoice.client,
-            project=recurring_invoice.project,
-            estimate=recurring_invoice.estimate,
-            issue_date=invoice_date,
-            due_date=due_date,
-            status=Invoice.Status.DRAFT,
-            notes=recurring_invoice.notes,
-            terms=recurring_invoice.terms,
-            subtotal=subtotal,
-            discount=discount,
-            tax=tax,
-            total=total,
-            amount_paid=0,
-            created_by=request.user,
-        )
-
-        for item in recurring_invoice.items.all():
-            InvoiceItem.objects.create(
-                invoice=invoice,
-                description=item.description,
-                quantity=item.quantity,
-                unit_price=item.unit_price,
-                amount=item.quantity * item.unit_price,
-            )
-
-        next_date = get_next_recurring_date(
-            recurring_invoice.next_invoice_date,
-            recurring_invoice.frequency,
-        )
-
-        recurring_invoice.next_invoice_date = next_date
-
-        if recurring_invoice.end_date and next_date > recurring_invoice.end_date:
-            recurring_invoice.is_active = False
-
-        recurring_invoice.save(
-            update_fields=[
-                "next_invoice_date",
-                "is_active",
-                "updated_at",
-            ]
-        )
-
         return Response(
             InvoiceSerializer(invoice).data,
             status=status.HTTP_201_CREATED,
@@ -148,9 +132,7 @@ class RecurringInvoiceGenerateView(generics.GenericAPIView):
 
 class InvoiceListCreateView(generics.ListCreateAPIView):
     serializer_class = InvoiceSerializer
-    permission_classes = [
-        permissions.IsAuthenticated
-    ]
+    permission_classes = [permissions.IsAuthenticated, IsInvoiceStaff]
 
     def get_queryset(self):
         queryset = (
@@ -212,9 +194,7 @@ class InvoiceDetailView(
     generics.RetrieveUpdateDestroyAPIView
 ):
     serializer_class = InvoiceSerializer
-    permission_classes = [
-        permissions.IsAuthenticated
-    ]
+    permission_classes = [permissions.IsAuthenticated, IsInvoiceStaff]
 
     def get_queryset(self):
         return (
@@ -226,6 +206,22 @@ class InvoiceDetailView(
                 "created_by",
             )
             .prefetch_related("items")
+        )
+
+
+class InvoicePDFView(generics.GenericAPIView):
+    permission_classes = [permissions.IsAuthenticated, IsInvoiceStaff]
+
+    def get(self, request, pk):
+        invoice = get_object_or_404(
+            Invoice.objects.select_related("client", "project")
+            .prefetch_related("items"),
+            pk=pk,
+        )
+        return FileResponse(
+            BytesIO(generate_invoice_pdf(invoice)),
+            as_attachment=True,
+            filename=f"invoice-{invoice.invoice_number}.pdf",
         )
 
 
@@ -289,9 +285,37 @@ class ClientInvoiceDetailView(generics.RetrieveAPIView):
         )
 
 
+class ClientInvoicePDFView(generics.GenericAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        if request.user.role != "CLIENT":
+            return Response(
+                {"detail": "You do not have access to this invoice."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        client = getattr(request.user, "client_profile", None)
+        if client is None:
+            return Response(
+                {"detail": "Client profile not found."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        invoice = get_object_or_404(
+            Invoice.objects.select_related("client", "project")
+            .prefetch_related("items"),
+            pk=pk,
+            client=client,
+        )
+        return FileResponse(
+            BytesIO(generate_invoice_pdf(invoice)),
+            as_attachment=True,
+            filename=f"invoice-{invoice.invoice_number}.pdf",
+        )
+
+
 class RecurringInvoiceListCreateView(generics.ListCreateAPIView):
     serializer_class = RecurringInvoiceSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsInvoiceStaff]
 
     def get_queryset(self):
         queryset = RecurringInvoice.objects.select_related(
@@ -326,7 +350,7 @@ class RecurringInvoiceListCreateView(generics.ListCreateAPIView):
 
 class RecurringInvoiceDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = RecurringInvoiceSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsInvoiceStaff]
 
     def get_queryset(self):
         return RecurringInvoice.objects.select_related(

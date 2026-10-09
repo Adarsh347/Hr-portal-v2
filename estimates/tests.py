@@ -189,6 +189,41 @@ class EstimateRequestAPITests(APITestCase):
         self.assertEqual(response.data["status"], EstimateRequest.Status.REJECTED)
         self.assertTrue(response.data["reviewed_at"])
 
+    def test_approved_request_creates_one_linked_draft_estimate(self):
+        created = self.submit_request()
+        request_id = created.data["id"]
+        self.client.force_authenticate(user=self.staff_user)
+        self.client.post(reverse("estimate-request-review", args=[request_id]), {}, format="json")
+        self.client.post(reverse("estimate-request-approve", args=[request_id]), {}, format="json")
+
+        url = reverse("estimate-request-create-estimate", args=[request_id])
+        response = self.client.post(url, {}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        estimate = Estimate.objects.get(pk=response.data["id"])
+        self.assertEqual(estimate.client, self.client_profile)
+        self.assertEqual(estimate.created_by, self.staff_user)
+        self.assertEqual(estimate.status, Estimate.Status.DRAFT)
+        self.assertEqual(estimate.notes, "Build a new employee self-service portal.")
+        self.assertEqual(estimate.source_request_id, request_id)
+        self.assertEqual(response.data["source_request"], request_id)
+
+        repeated = self.client.post(url, {}, format="json")
+        self.assertEqual(repeated.status_code, status.HTTP_200_OK)
+        self.assertEqual(repeated.data["id"], estimate.id)
+        self.assertEqual(Estimate.objects.count(), 1)
+
+    def test_estimate_cannot_be_created_from_unapproved_request(self):
+        created = self.submit_request()
+        self.client.force_authenticate(user=self.staff_user)
+        response = self.client.post(
+            reverse("estimate-request-create-estimate", args=[created.data["id"]]),
+            {},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Estimate.objects.count(), 0)
+
 
 class EstimateAccessLifecycleTests(APITestCase):
     def setUp(self):
@@ -274,6 +309,71 @@ class EstimateAccessLifecycleTests(APITestCase):
 
         self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Estimate.objects.filter(pk=estimate_id).exists())
+
+    def test_accepted_estimate_creates_a_linked_project_once(self):
+        created = self.create_estimate()
+        estimate = Estimate.objects.get(pk=created.data["id"])
+        estimate.status = Estimate.Status.ACCEPTED
+        estimate.save(update_fields=["status"])
+        source_request = EstimateRequest.objects.create(
+            client=self.client_profile,
+            submitted_by=self.client_user,
+            requested_project_name="Accepted Estimate Project",
+            description="Project scope from the request.",
+            requested_budget="250.00",
+            desired_start_date="2026-11-01",
+            desired_deadline="2027-02-01",
+            status=EstimateRequest.Status.APPROVED,
+        )
+        estimate.source_request = source_request
+        estimate.save(update_fields=["source_request"])
+        self.client.force_authenticate(user=self.staff)
+
+        url = reverse("estimate-create-project", args=[estimate.pk])
+        response = self.client.post(url, {}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        project = Project.objects.get(pk=response.data["project"])
+        self.assertEqual(project.name, "Accepted Estimate Project")
+        self.assertEqual(project.code, f"{estimate.estimate_number}-PROJECT")
+        self.assertEqual(project.description, "Project scope from the request.")
+        self.assertEqual(project.client, self.client_profile)
+        self.assertEqual(project.budget, Decimal("195.00"))
+        self.assertEqual(project.start_date, date(2026, 11, 1))
+        self.assertEqual(project.deadline, date(2027, 2, 1))
+        self.assertEqual(project.status, Project.Status.PLANNING)
+
+        repeated = self.client.post(url, {}, format="json")
+        self.assertEqual(repeated.status_code, status.HTTP_200_OK)
+        self.assertEqual(repeated.data["project"], project.id)
+        self.assertEqual(Project.objects.count(), 1)
+
+    def test_only_accepted_estimates_can_create_projects(self):
+        created = self.create_estimate()
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.post(
+            reverse("estimate-create-project", args=[created.data["id"]]),
+            {},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Project.objects.count(), 0)
+
+    def test_client_cannot_create_project_from_estimate(self):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-CLIENT-PROJECT-001",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+            status=Estimate.Status.ACCEPTED,
+        )
+        self.client.force_authenticate(user=self.client_user)
+        response = self.client.post(
+            reverse("estimate-create-project", args=[estimate.pk]),
+            {},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Project.objects.count(), 0)
 
     def test_all_authorized_staff_roles_can_use_general_estimate_api(self):
         for index, role in enumerate(("HR", User.Role.HR_ADMIN, User.Role.MANAGER, User.Role.SUPER_ADMIN)):

@@ -1,9 +1,11 @@
 from rest_framework import generics, permissions, serializers ,status
+from rest_framework.permissions import BasePermission, SAFE_METHODS
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
 from employees.models import Employee
 from accounts.models import User
 from django.db import transaction
+from django.utils import timezone
 from django.db.models import Q
 from rest_framework.response import Response
 from .models import ProjectFeedback
@@ -59,18 +61,6 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
 
-class MilestoneListCreateView(generics.ListCreateAPIView):
-    queryset = Milestone.objects.all()
-    serializer_class = MilestoneSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-
-class MilestoneDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Milestone.objects.all()
-    serializer_class = MilestoneSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-
 class TaskDetailView(
     generics.RetrieveUpdateDestroyAPIView
 ):
@@ -83,8 +73,19 @@ class TaskDetailView(
 
         old_assignee = task_before_update.assigned_to
         old_status = task_before_update.status
+        new_status = serializer.validated_data.get("status", old_status)
 
-        task = serializer.save()
+        if new_status == Task.Status.COMPLETED:
+            completed_at = (
+                task_before_update.completed_at
+                if old_status == Task.Status.COMPLETED
+                else timezone.now()
+            )
+        else:
+            completed_at = None
+
+        task = serializer.save(completed_at=completed_at)
+        task.project.recalculate_progress()
 
         new_assignee = task.assigned_to
         new_status = task.status
@@ -121,7 +122,13 @@ class TaskDetailView(
                 ),
                 task=task,
             )
-            
+
+    def perform_destroy(self, instance):
+        project = instance.project
+        instance.delete()
+        project.recalculate_progress()
+
+
 class RecurringTaskListCreateView(generics.ListCreateAPIView):
     queryset = RecurringTask.objects.all()
     serializer_class = RecurringTaskSerializer
@@ -203,6 +210,12 @@ class MilestoneListCreateView(generics.ListCreateAPIView):
         serializer.save()
 
 
+class MilestoneDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Milestone.objects.select_related("project")
+    serializer_class = MilestoneSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+
 
 class TaskListCreateView(generics.ListCreateAPIView):
     serializer_class = TaskSerializer
@@ -240,7 +253,8 @@ class TaskListCreateView(generics.ListCreateAPIView):
         task = serializer.save(
             created_by=self.request.user
         )
-    
+        task.project.recalculate_progress()
+
         if task.assigned_to and task.assigned_to != self.request.user:
             Notification.objects.create(
                 recipient=task.assigned_to,
@@ -289,6 +303,8 @@ class TaskCloneView(generics.GenericAPIView):
             for assignment in original.label_assignments.select_related("label")
         ])
 
+        cloned.project.recalculate_progress()
+
         if cloned.assigned_to and cloned.assigned_to != request.user:
             Notification.objects.create(
                 recipient=cloned.assigned_to,
@@ -329,7 +345,7 @@ class TaskTimeEntryListCreateView(generics.ListCreateAPIView):
         project_id = self.request.query_params.get("project")
 
         queryset = TaskTimeEntry.objects.select_related(
-            "task",
+            "task__project",
             "user",
         )
 
@@ -346,13 +362,25 @@ class TaskTimeEntryListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
+class CanManageTaskTimeEntry(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        if request.method in SAFE_METHODS:
+            return True
+        user = request.user
+        return (
+            obj.user_id == user.id
+            or user.role in {"MANAGER", "HR_ADMIN", "SUPER_ADMIN"}
+            or obj.task.project.project_manager_id == user.id
+        )
+
+
 class TaskTimeEntryDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = TaskTimeEntry.objects.select_related(
-        "task",
+        "task__project",
         "user",
     )
     serializer_class = TaskTimeEntrySerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanManageTaskTimeEntry]
 
 
 
@@ -682,7 +710,9 @@ class ClientProjectFeedbackListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         if self.request.user.role != "CLIENT":
-            return ProjectFeedback.objects.none()
+            raise PermissionDenied(
+                "Only clients can access their project feedback."
+            )
 
         client = getattr(
             self.request.user,
@@ -691,7 +721,7 @@ class ClientProjectFeedbackListCreateView(generics.ListCreateAPIView):
         )
 
         if not client:
-            return ProjectFeedback.objects.none()
+            raise PermissionDenied("Client profile not found.")
 
         queryset = ProjectFeedback.objects.filter(
             client=client
@@ -711,7 +741,7 @@ class ClientProjectFeedbackListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         if self.request.user.role != "CLIENT":
-            raise PermissionError(
+            raise PermissionDenied(
                 "Only clients can submit project feedback."
             )
 
@@ -722,14 +752,14 @@ class ClientProjectFeedbackListCreateView(generics.ListCreateAPIView):
         )
 
         if not client:
-            raise PermissionError(
+            raise PermissionDenied(
                 "Client profile not found."
             )
 
         project = serializer.validated_data["project"]
 
         if project.client_id != client.id:
-            raise PermissionError(
+            raise PermissionDenied(
                 "You can only provide feedback for your own projects."
             )
 
@@ -744,7 +774,9 @@ class ClientProjectFeedbackDetailView(
 
     def get_queryset(self):
         if self.request.user.role != "CLIENT":
-            return ProjectFeedback.objects.none()
+            raise PermissionDenied(
+                "Only clients can access their project feedback."
+            )
 
         client = getattr(
             self.request.user,
@@ -753,7 +785,7 @@ class ClientProjectFeedbackDetailView(
         )
 
         if not client:
-            return ProjectFeedback.objects.none()
+            raise PermissionDenied("Client profile not found.")
 
         return ProjectFeedback.objects.filter(
             client=client
@@ -768,8 +800,15 @@ class ProjectFeedbackListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        if self.request.user.role not in ["HR_ADMIN", "HR", "MANAGER"]:
-            return ProjectFeedback.objects.none()
+        if self.request.user.role not in [
+            "HR_ADMIN",
+            "HR",
+            "MANAGER",
+            "SUPER_ADMIN",
+        ]:
+            raise PermissionDenied(
+                "You do not have permission to review client feedback."
+            )
 
         queryset = (
             ProjectFeedback.objects

@@ -10,9 +10,12 @@ function Projects() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [milestoneSaving, setMilestoneSaving] = useState(false);
+  const [milestoneDeletingId, setMilestoneDeletingId] = useState(null);
   const [taskSaving, setTaskSaving] = useState(false);
   const [cloningTaskId, setCloningTaskId] = useState(null);
   const [cloneTaskError, setCloneTaskError] = useState("");
+  const [taskStatusSavingId, setTaskStatusSavingId] = useState(null);
+  const [taskStatusError, setTaskStatusError] = useState("");
 
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
@@ -22,6 +25,7 @@ function Projects() {
   const [showForm, setShowForm] = useState(false);
   const [showMilestoneForm, setShowMilestoneForm] =
     useState(null);
+  const [editingMilestoneId, setEditingMilestoneId] = useState(null);
   const [showTaskForm, setShowTaskForm] = useState(null);
 
   const [clients, setClients] = useState([]);
@@ -59,7 +63,6 @@ function Projects() {
     start_date: "",
     deadline: "",
     status: "PLANNING",
-    progress: 0,
     project_manager: "",
     members: [],
     selectedMember: "",
@@ -95,6 +98,8 @@ function Projects() {
   const [timeEntries, setTimeEntries] = useState([]);
   const [timeEntrySaving, setTimeEntrySaving] = useState(false);
   const [timeEntryError, setTimeEntryError] = useState("");
+  const [timeEntryDeletingId, setTimeEntryDeletingId] = useState(null);
+  const [editingTimeEntryId, setEditingTimeEntryId] = useState(null);
   const [showTimeEntryForm, setShowTimeEntryForm] = useState(null);
 
   const [timeEntryForm, setTimeEntryForm] = useState({
@@ -701,7 +706,6 @@ function Projects() {
       start_date: "",
       deadline: "",
       status: "PLANNING",
-      progress: 0,
       project_manager: "",
       members: [],
       selectedMember: "",
@@ -791,7 +795,6 @@ function Projects() {
         deadline:
           form.deadline || null,
         status: form.status,
-        progress: Number(form.progress),
         project_manager: Number(
           form.project_manager
         ),
@@ -865,6 +868,7 @@ function Projects() {
   // ==========================================
   const openMilestoneForm = (projectId) => {
     setMilestoneError("");
+    setEditingMilestoneId(null);
 
     setMilestoneForm({
       project: String(projectId),
@@ -878,11 +882,26 @@ function Projects() {
     setShowMilestoneForm(projectId);
   };
 
+  const openMilestoneEditForm = (milestone) => {
+    setMilestoneError("");
+    setMilestoneForm({
+      project: String(milestone.project),
+      name: milestone.name,
+      description: milestone.description || "",
+      start_date: milestone.start_date || "",
+      due_date: milestone.due_date || "",
+      status: milestone.status,
+    });
+    setEditingMilestoneId(milestone.id);
+    setShowMilestoneForm(milestone.project);
+  };
+
   // ==========================================
   // CLOSE MILESTONE FORM
   // ==========================================
   const closeMilestoneForm = () => {
     setShowMilestoneForm(null);
+    setEditingMilestoneId(null);
 
     setMilestoneForm({
       project: "",
@@ -935,10 +954,14 @@ function Projects() {
         status: milestoneForm.status,
       };
 
-      await api.post(
-        "projects/milestones/",
-        payload
-      );
+      if (editingMilestoneId) {
+        await api.patch(
+          `projects/milestones/${editingMilestoneId}/`,
+          payload
+        );
+      } else {
+        await api.post("projects/milestones/", payload);
+      }
 
       await loadMilestones();
 
@@ -980,6 +1003,23 @@ function Projects() {
       }
     } finally {
       setMilestoneSaving(false);
+    }
+  };
+
+  const handleDeleteMilestone = async (milestone) => {
+    if (!window.confirm(`Delete milestone “${milestone.name}”? Its tasks will remain in the project without a milestone.`)) {
+      return;
+    }
+    setMilestoneError("");
+    setMilestoneDeletingId(milestone.id);
+    try {
+      await api.delete(`projects/milestones/${milestone.id}/`);
+      await Promise.all([loadMilestones(), loadTasks()]);
+    } catch (err) {
+      console.error("Delete milestone error:", err);
+      setMilestoneError("Unable to delete milestone. Please try again.");
+    } finally {
+      setMilestoneDeletingId(null);
     }
   };
 
@@ -1060,7 +1100,12 @@ function Projects() {
       setCloneTaskError("");
       setCloningTaskId(task.id);
       await api.post(`projects/tasks/${task.id}/clone/`);
-      await loadTasks();
+      await Promise.all([
+        loadProjects(),
+        loadTasks(),
+        loadChecklistItems(),
+        loadLabelAssignments(),
+      ]);
     } catch (err) {
       console.error("Clone task error:", err);
       setCloneTaskError(
@@ -1069,6 +1114,32 @@ function Projects() {
       );
     } finally {
       setCloningTaskId(null);
+    }
+  };
+
+  const handleTaskStatusChange = async (task, status) => {
+    setTaskStatusError("");
+    setTaskStatusSavingId(task.id);
+
+    try {
+      const response = await api.patch(
+        `projects/tasks/${task.id}/`,
+        { status }
+      );
+      setTasks((current) =>
+        current.map((item) =>
+          item.id === task.id ? response.data : item
+        )
+      );
+      await loadProjects();
+    } catch (err) {
+      console.error("Update task status error:", err);
+      setTaskStatusError(
+        err.response?.data?.detail ||
+          "Unable to update task status. Please try again."
+      );
+    } finally {
+      setTaskStatusSavingId(null);
     }
   };
 
@@ -1129,7 +1200,7 @@ function Projects() {
         payload
       );
 
-      await loadTasks();
+      await Promise.all([loadTasks(), loadProjects()]);
 
       closeTaskForm();
     } catch (err) {
@@ -1197,6 +1268,7 @@ function Projects() {
 
   const openTimeEntryForm = (taskId) => {
     setTimeEntryError("");
+    setEditingTimeEntryId(null);
 
     setTimeEntryForm({
       task: taskId,
@@ -1208,8 +1280,21 @@ function Projects() {
     setShowTimeEntryForm(taskId);
   };
 
+  const openTimeEntryEditForm = (entry) => {
+    setTimeEntryError("");
+    setEditingTimeEntryId(entry.id);
+    setTimeEntryForm({
+      task: entry.task,
+      date: entry.date,
+      hours: String(entry.hours),
+      description: entry.description || "",
+    });
+    setShowTimeEntryForm(Number(entry.task));
+  };
+
   const closeTimeEntryForm = () => {
     setShowTimeEntryForm(null);
+    setEditingTimeEntryId(null);
     setTimeEntryError("");
   };
 
@@ -1247,12 +1332,21 @@ function Projects() {
     try {
       setTimeEntrySaving(true);
 
-      await api.post("projects/time-entries/", {
+      const payload = {
         task: Number(timeEntryForm.task),
         date: timeEntryForm.date,
         hours: timeEntryForm.hours,
         description: timeEntryForm.description,
-      });
+      };
+
+      if (editingTimeEntryId) {
+        await api.patch(
+          `projects/time-entries/${editingTimeEntryId}/`,
+          payload
+        );
+      } else {
+        await api.post("projects/time-entries/", payload);
+      }
 
       await loadTimeEntries();
       closeTimeEntryForm();
@@ -1288,6 +1382,21 @@ function Projects() {
     }
   };
 
+  const handleDeleteTimeEntry = async (entry) => {
+    if (!window.confirm("Delete this time entry?")) return;
+    setTimeEntryError("");
+    setTimeEntryDeletingId(entry.id);
+    try {
+      await api.delete(`projects/time-entries/${entry.id}/`);
+      await loadTimeEntries();
+    } catch (err) {
+      console.error("Delete time entry error:", err);
+      setTimeEntryError("Unable to delete time entry. Please try again.");
+    } finally {
+      setTimeEntryDeletingId(null);
+    }
+  };
+
   // ==========================================
   // COMMENTS
   // ==========================================
@@ -1314,6 +1423,9 @@ function Projects() {
   const closeCommentForm = () => {
     setShowCommentForm(null);
     setCommentError("");
+    setSelectedMentions([]);
+    setMentionSearch("");
+    setShowMentionSuggestions(false);
   };
 
   const getTaskComments = (taskId) => {
@@ -1744,18 +1856,10 @@ function Projects() {
               </div>
 
               <div className="form-group">
-                <label>
-                  Progress (%)
-                </label>
-
-                <input
-                  type="number"
-                  name="progress"
-                  min="0"
-                  max="100"
-                  value={form.progress}
-                  onChange={handleChange}
-                />
+                <label>Progress</label>
+                <p className="form-help-text">
+                  Progress is calculated from completed project tasks.
+                </p>
               </div>
 
               <div
@@ -2273,7 +2377,7 @@ function Projects() {
                       </button>
                     </div>
 
-                    {/* ADD MILESTONE FORM */}
+                    {/* ADD OR EDIT MILESTONE FORM */}
                     {showMilestoneForm ===
                       project.id && (
                       <form
@@ -2417,8 +2521,8 @@ function Projects() {
                             }
                           >
                             {milestoneSaving
-                              ? "Adding..."
-                              : "Add Milestone"}
+                              ? (editingMilestoneId ? "Saving..." : "Adding...")
+                              : (editingMilestoneId ? "Save Milestone" : "Add Milestone")}
                           </button>
 
                         </div>
@@ -2461,6 +2565,25 @@ function Projects() {
                                         milestone.name
                                       }
                                     </strong>
+
+                                    <div className="milestone-item-actions">
+                                      <button
+                                        type="button"
+                                        className="secondary-button"
+                                        onClick={() => openMilestoneEditForm(milestone)}
+                                        disabled={milestoneDeletingId === milestone.id}
+                                      >
+                                        Edit
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="secondary-button"
+                                        onClick={() => handleDeleteMilestone(milestone)}
+                                        disabled={milestoneDeletingId === milestone.id}
+                                      >
+                                        {milestoneDeletingId === milestone.id ? "Deleting..." : "Delete"}
+                                      </button>
+                                    </div>
 
                                     <span
                                       className={`milestone-status ${milestone.status}`}
@@ -2867,14 +2990,21 @@ function Projects() {
                                                       }
                                                     </span>
 
-                                                    <span
+                                                    <select
                                                       className={`task-status ${task.status}`}
+                                                      value={task.status}
+                                                      onChange={(event) =>
+                                                        handleTaskStatusChange(task, event.target.value)
+                                                      }
+                                                      disabled={taskStatusSavingId === task.id}
+                                                      aria-label={`Status for ${task.title}`}
                                                     >
-                                                      {task.status.replaceAll(
-                                                        "_",
-                                                        " "
-                                                      )}
-                                                    </span>
+                                                      <option value="TODO">To Do</option>
+                                                      <option value="IN_PROGRESS">In Progress</option>
+                                                      <option value="REVIEW">Review</option>
+                                                      <option value="COMPLETED">Completed</option>
+                                                      <option value="CANCELLED">Cancelled</option>
+                                                    </select>
 
                                                   </div>
 
@@ -2883,6 +3013,12 @@ function Projects() {
                                                 {cloneTaskError && cloningTaskId === null && (
                                                   <div className="dashboard-error" role="alert">
                                                     {cloneTaskError}
+                                                  </div>
+                                                )}
+
+                                                {taskStatusError && taskStatusSavingId === null && (
+                                                  <div className="dashboard-error" role="alert">
+                                                    {taskStatusError}
                                                   </div>
                                                 )}
 
@@ -3110,6 +3246,12 @@ function Projects() {
                                                     </button>
                                                   </div>
 
+                                                  {timeEntryError && showTimeEntryForm !== task.id && (
+                                                    <div className="dashboard-error" role="alert">
+                                                      {timeEntryError}
+                                                    </div>
+                                                  )}
+
                                                   {showTimeEntryForm === task.id && (
                                                     <form
                                                       className="time-entry-form"
@@ -3175,7 +3317,7 @@ function Projects() {
                                                         >
                                                           {timeEntrySaving
                                                             ? "Saving..."
-                                                            : "Save Time"}
+                                                            : (editingTimeEntryId ? "Update Time" : "Save Time")}
                                                         </button>
                                                       </div>
                                                     </form>
@@ -3207,6 +3349,27 @@ function Projects() {
                                                                 {entry.user_name || "Unknown user"}
                                                               </span>
                                                             </div>
+
+                                                            {entry.can_edit && (
+                                                              <div className="time-entry-item-actions">
+                                                                <button
+                                                                  type="button"
+                                                                  className="secondary-button"
+                                                                  onClick={() => openTimeEntryEditForm(entry)}
+                                                                  disabled={timeEntryDeletingId === entry.id}
+                                                                >
+                                                                  Edit
+                                                                </button>
+                                                                <button
+                                                                  type="button"
+                                                                  className="secondary-button"
+                                                                  onClick={() => handleDeleteTimeEntry(entry)}
+                                                                  disabled={timeEntryDeletingId === entry.id}
+                                                                >
+                                                                  {timeEntryDeletingId === entry.id ? "Deleting..." : "Delete"}
+                                                                </button>
+                                                              </div>
+                                                            )}
 
                                                             {entry.description && (
                                                               <p>{entry.description}</p>

@@ -8,9 +8,17 @@ from .views import (
     RecurringInvoiceListCreateView,
     RecurringInvoiceDetailView,
     RecurringInvoiceGenerateView,
+    InvoiceFromEstimateView,
+    InvoicePDFView,
+    ClientInvoicePDFView,
 )
 
 urlpatterns = [
+    path(
+        "from-estimate/<int:estimate_id>/",
+        InvoiceFromEstimateView.as_view(),
+        name="invoice-from-estimate",
+    ),
     path(
         "",
         InvoiceListCreateView.as_view(),
@@ -27,6 +35,16 @@ urlpatterns = [
         "client/<int:pk>/",
         ClientInvoiceDetailView.as_view(),
         name="client-invoice-detail",
+    ),
+    path(
+        "client/<int:pk>/pdf/",
+        ClientInvoicePDFView.as_view(),
+        name="client-invoice-pdf",
+    ),
+    path(
+        "<int:pk>/pdf/",
+        InvoicePDFView.as_view(),
+        name="invoice-pdf",
     ),
 
     path(

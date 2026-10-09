@@ -7,7 +7,8 @@ from rest_framework.views import APIView
 
 from projects.models import Project
 
-from .models import EstimateRequest
+from .models import Estimate, EstimateRequest
+from .serializers import EstimateSerializer
 from .request_serializers import (
     EstimateRequestCreateSerializer,
     EstimateRequestSerializer,
@@ -206,5 +207,33 @@ class EstimateRequestGenerateProjectView(EstimateRequestStaffActionView):
         estimate_request.save(update_fields=["project", "status", "updated_at"])
         return Response(
             EstimateRequestSerializer(estimate_request).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class EstimateRequestCreateEstimateView(EstimateRequestStaffActionView):
+    @transaction.atomic
+    def post(self, request, pk):
+        estimate_request = self.get_request_object(pk)
+        if estimate_request.status != EstimateRequest.Status.APPROVED:
+            raise ValidationError("Only approved requests can create an estimate.")
+        existing = Estimate.objects.filter(source_request=estimate_request).first()
+        if existing:
+            return Response(EstimateSerializer(existing).data)
+
+        serializer = EstimateSerializer(
+            data={
+                "client": estimate_request.client_id,
+                "issue_date": timezone.localdate().isoformat(),
+                "notes": estimate_request.description,
+                "items": [],
+            }
+        )
+        serializer.is_valid(raise_exception=True)
+        estimate = serializer.save(created_by=request.user)
+        estimate.source_request = estimate_request
+        estimate.save(update_fields=["source_request", "updated_at"])
+        return Response(
+            EstimateSerializer(estimate).data,
             status=status.HTTP_201_CREATED,
         )

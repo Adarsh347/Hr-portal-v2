@@ -6,6 +6,13 @@ from .models import Proposal, ProposalItem
 
 
 class ProposalItemSerializer(serializers.ModelSerializer):
+    quantity = serializers.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal("0.01")
+    )
+    unit_price = serializers.DecimalField(
+        max_digits=12, decimal_places=2, min_value=Decimal("0")
+    )
+
     class Meta:
         model = ProposalItem
         fields = [
@@ -79,6 +86,49 @@ class ProposalSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def validate_discount(self, value):
+        if value < 0:
+            raise serializers.ValidationError("Discount cannot be negative.")
+        return value
+
+    def validate_tax(self, value):
+        if value < 0:
+            raise serializers.ValidationError("Tax cannot be negative.")
+        return value
+
+    def validate(self, attrs):
+        issue_date = attrs.get(
+            "issue_date", getattr(self.instance, "issue_date", None)
+        )
+        expiry_date = attrs.get(
+            "expiry_date", getattr(self.instance, "expiry_date", None)
+        )
+        if issue_date and expiry_date and expiry_date < issue_date:
+            raise serializers.ValidationError({"expiry_date": "Expiry date cannot be before the issue date."})
+        items = attrs.get("items")
+        discount = attrs.get("discount", getattr(self.instance, "discount", Decimal("0")))
+        if items is not None:
+            subtotal = sum(
+                (
+                    item.get("quantity", Decimal("1"))
+                    * item.get("unit_price", Decimal("0"))
+                    for item in items
+                ),
+                Decimal("0"),
+            )
+        elif self.instance is not None:
+            subtotal = sum(
+                (item.quantity * item.unit_price for item in self.instance.items.all()),
+                Decimal("0"),
+            )
+        else:
+            subtotal = Decimal("0")
+        if discount > subtotal:
+            raise serializers.ValidationError(
+                {"discount": "Discount cannot exceed the subtotal."}
+            )
+        return attrs
 
     def calculate_totals(self, items_data, discount, tax):
         subtotal = Decimal("0")
@@ -155,35 +205,27 @@ class ProposalSerializer(serializers.ModelSerializer):
             setattr(instance, attr, value)
 
         if items_data is not None:
-            discount = validated_data.get(
-                "discount",
-                instance.discount,
-            )
-
-            tax = validated_data.get(
-                "tax",
-                instance.tax,
-            )
-
-            subtotal, total = self.calculate_totals(
-                items_data,
-                discount,
-                tax,
-            )
-
+            discount = validated_data.get("discount", instance.discount)
+            tax = validated_data.get("tax", instance.tax)
+            subtotal, total = self.calculate_totals(items_data, discount, tax)
             instance.subtotal = subtotal
             instance.total = total
-
             instance.save()
-
             instance.items.all().delete()
-
             for item_data in items_data:
                 ProposalItem.objects.create(
                     proposal=instance,
                     **item_data,
                 )
         else:
+            subtotal = sum(
+                (item.quantity * item.unit_price for item in instance.items.all()),
+                Decimal("0"),
+            )
+            instance.subtotal = subtotal
+            instance.total = (
+                max(subtotal - instance.discount, Decimal("0")) + instance.tax
+            )
             instance.save()
 
         return instance

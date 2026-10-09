@@ -1621,6 +1621,13 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
+}
+
+.milestone-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .milestone-item-title-row strong {
@@ -2314,6 +2321,13 @@ input {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.time-entry-item-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .time-entry-item strong {

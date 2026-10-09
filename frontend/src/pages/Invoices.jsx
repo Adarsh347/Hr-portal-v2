@@ -102,11 +102,11 @@ export default function Invoices() {
   }, [projects, form.client]);
 
   const filteredEstimates = useMemo(() => {
-    if (!form.client) return estimates;
-
     return estimates.filter(
       (estimate) =>
-        String(estimate.client || "") === String(form.client)
+        estimate.status === "ACCEPTED" &&
+        (!form.client || String(estimate.client || "") === String(form.client)) &&
+        !estimate.invoice
     );
   }, [estimates, form.client]);
 

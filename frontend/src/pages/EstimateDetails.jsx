@@ -32,6 +32,10 @@ export default function EstimateDetails() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
+  const [creatingProject, setCreatingProject] = useState(false);
+  const [projectMessage, setProjectMessage] = useState("");
+  const [creatingInvoice, setCreatingInvoice] = useState(false);
+  const [invoiceError, setInvoiceError] = useState("");
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [pdfError, setPdfError] = useState("");
 
@@ -190,6 +194,46 @@ export default function EstimateDetails() {
     }
   }
 
+  async function handleCreateProject() {
+    setCreatingProject(true);
+    setProjectMessage("");
+    try {
+      const response = await api.post(`estimates/${id}/create-project/`);
+      setEstimate(response.data);
+      setForm(response.data);
+      setProjectMessage("Project created from the accepted estimate.");
+    } catch (error) {
+      setProjectMessage(
+        error.response?.data?.status?.[0] ||
+          error.response?.data?.detail ||
+          "Could not create a project from this estimate."
+      );
+    } finally {
+      setCreatingProject(false);
+    }
+  }
+
+  async function handleCreateInvoice() {
+    setCreatingInvoice(true);
+    setInvoiceError("");
+    try {
+      const response = await api.post(`invoices/from-estimate/${id}/`);
+      setEstimate((current) => ({ ...current, invoice: response.data.id }));
+      setForm((current) => ({ ...current, invoice: response.data.id }));
+    } catch (error) {
+      const apiError =
+        error.response?.data?.items ||
+        error.response?.data?.status ||
+        error.response?.data?.detail;
+      setInvoiceError(
+        (Array.isArray(apiError) ? apiError[0] : apiError) ||
+          "Could not create an invoice from this estimate."
+      );
+    } finally {
+      setCreatingInvoice(false);
+    }
+  }
+
   async function handleDownloadPdf() {
     setDownloadingPdf(true);
     setPdfError("");
@@ -268,6 +312,20 @@ export default function EstimateDetails() {
                   {sending ? "Sending..." : "Send to Client"}
                 </button>
               )}
+              {estimate.status === "ACCEPTED" && !estimate.project && (
+                <button onClick={handleCreateProject} disabled={creatingProject}>
+                  {creatingProject ? "Creating Project…" : "Create Project"}
+                </button>
+              )}
+              {estimate.invoice ? (
+                <Link className="estimate-invoice-link" to={`/invoices/${estimate.invoice}`}>
+                  View Invoice
+                </Link>
+              ) : estimate.status === "ACCEPTED" && (
+                <button onClick={handleCreateInvoice} disabled={creatingInvoice}>
+                  {creatingInvoice ? "Creating Invoice…" : "Create Invoice"}
+                </button>
+              )}
               <button onClick={() => setEditing(true)}>
                 ✏️ Edit
               </button>
@@ -284,6 +342,15 @@ export default function EstimateDetails() {
       </div>
 
       {pdfError && <p role="alert" className="estimate-pdf-error">{pdfError}</p>}
+      {projectMessage && (
+        <p
+          role="status"
+          className={estimate.project ? "estimate-project-success" : "estimate-pdf-error"}
+        >
+          {projectMessage}
+        </p>
+      )}
+      {invoiceError && <p role="alert" className="estimate-pdf-error">{invoiceError}</p>}
 
       {editing ? (
         <div className="estimate-edit-form">
@@ -503,7 +570,13 @@ export default function EstimateDetails() {
 
             <div>
               <span>Project</span>
-              <strong>{estimate.project_name || "No project"}</strong>
+              <strong>
+                {estimate.project ? (
+                  <Link to={`/projects/${estimate.project}`}>
+                    {estimate.project_name || `Project #${estimate.project}`}
+                  </Link>
+                ) : "No project"}
+              </strong>
             </div>
 
             <div>

@@ -17,6 +17,12 @@ function MainLayout() {
     "MANAGER",
     "SUPER_ADMIN",
   ].includes(user?.role);
+  const canReviewProjectFeedback = [
+    "HR",
+    "HR_ADMIN",
+    "MANAGER",
+    "SUPER_ADMIN",
+  ].includes(user?.role);
 
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] =
@@ -149,9 +155,11 @@ function MainLayout() {
           <NavLink to="/projects">
             📁 Projects
           </NavLink>
-          <NavLink to="/project-feedback">
-            ⭐ Project Feedback
-          </NavLink>
+          {canReviewProjectFeedback && (
+            <NavLink to="/project-feedback">
+              ⭐ Project Feedback
+            </NavLink>
+          )}
           <NavLink to="/clients">👥 Clients</NavLink>
           <NavLink to="/estimates">🧾 Estimates</NavLink>
           {canReviewEstimateRequests && (

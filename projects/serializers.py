@@ -84,6 +84,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+        read_only_fields = ["progress", "created_at", "updated_at"]
 
 
 class MilestoneSerializer(serializers.ModelSerializer):
@@ -110,6 +111,21 @@ class MilestoneSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def validate(self, attrs):
+        start_date = attrs.get(
+            "start_date",
+            getattr(self.instance, "start_date", None),
+        )
+        due_date = attrs.get(
+            "due_date",
+            getattr(self.instance, "due_date", None),
+        )
+        if start_date and due_date and start_date > due_date:
+            raise serializers.ValidationError({
+                "start_date": "Start date must be on or before the due date."
+            })
+        return attrs
 
 
 class TaskSerializer(serializers.ModelSerializer):
@@ -155,6 +171,18 @@ class TaskSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def validate(self, attrs):
+        project = attrs.get("project", getattr(self.instance, "project", None))
+        milestone = attrs.get(
+            "milestone",
+            getattr(self.instance, "milestone", None),
+        )
+        if milestone and project and milestone.project_id != project.id:
+            raise serializers.ValidationError({
+                "milestone": "Choose a milestone belonging to this project."
+            })
+        return attrs
 
     def get_assigned_to_name(self, obj):
         if not obj.assigned_to:
@@ -304,6 +332,7 @@ class TaskTimeEntrySerializer(serializers.ModelSerializer):
     )
 
     user_name = serializers.SerializerMethodField()
+    can_edit = serializers.SerializerMethodField()
 
     class Meta:
         model = TaskTimeEntry
@@ -313,6 +342,7 @@ class TaskTimeEntrySerializer(serializers.ModelSerializer):
             "task_title",
             "user",
             "user_name",
+            "can_edit",
             "date",
             "hours",
             "description",
@@ -337,6 +367,22 @@ class TaskTimeEntrySerializer(serializers.ModelSerializer):
             ).strip()
 
         return obj.user.username
+
+    def get_can_edit(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return False
+        user = request.user
+        return (
+            obj.user_id == user.id
+            or user.role in {"MANAGER", "HR_ADMIN", "SUPER_ADMIN"}
+            or obj.task.project.project_manager_id == user.id
+        )
+
+    def validate_hours(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Hours must be greater than zero.")
+        return value
 
 
 class TaskCommentSerializer(serializers.ModelSerializer):
@@ -507,27 +553,42 @@ class ProjectFeedbackSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         request = self.context.get("request")
-    
+
         if request and request.user.role == "CLIENT":
             client = getattr(
                 request.user,
                 "client_profile",
                 None,
             )
-    
-            project = attrs.get("project")
-    
-            if client and project:
-                exists = ProjectFeedback.objects.filter(
+
+            project = attrs.get(
+                "project",
+                getattr(self.instance, "project", None),
+            )
+            if not client:
+                raise serializers.ValidationError({
+                    "detail": "Client profile not found."
+                })
+            if project and project.client_id != client.id:
+                raise serializers.ValidationError({
+                    "project": "You can only provide feedback for your own projects."
+                })
+            if self.instance and project and project.id != self.instance.project_id:
+                raise serializers.ValidationError({
+                    "project": "Feedback cannot be moved to another project."
+                })
+            if project:
+                existing_feedback = ProjectFeedback.objects.filter(
                     client=client,
                     project=project,
-                ).exists()
-    
-                if exists:
-                    raise serializers.ValidationError(
-                        {
-                            "detail": "You have already submitted feedback for this project."
-                        }
+                )
+                if self.instance:
+                    existing_feedback = existing_feedback.exclude(
+                        pk=self.instance.pk
                     )
-    
+                if existing_feedback.exists():
+                    raise serializers.ValidationError({
+                        "detail": "You have already submitted feedback for this project."
+                    })
+
         return attrs

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../services/api";
+import { downloadBlobResponse } from "../services/download";
 
 function ClientInvoiceDetails() {
   const { id } = useParams();
@@ -8,6 +9,8 @@ function ClientInvoiceDetails() {
   const [invoice, setInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pdfError, setPdfError] = useState("");
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   useEffect(() => {
     const loadInvoice = async () => {
@@ -28,6 +31,22 @@ function ClientInvoiceDetails() {
 
     loadInvoice();
   }, [id]);
+
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    setPdfError("");
+    try {
+      const response = await api.get(`invoices/client/${id}/pdf/`, {
+        responseType: "blob",
+      });
+      downloadBlobResponse(response, `invoice-${invoice.invoice_number}.pdf`);
+    } catch (err) {
+      console.error("Client invoice PDF download error:", err);
+      setPdfError("Unable to download invoice PDF. Please try again.");
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   if (loading) {
     return <div style={{ padding: "24px" }}>Loading invoice...</div>;
@@ -53,7 +72,17 @@ function ClientInvoiceDetails() {
     <div style={{ padding: "24px" }}>
       <div style={{ marginBottom: "20px" }}>
         <Link to="/client-invoices">← Back to Invoices</Link>
+        <button
+          type="button"
+          onClick={handleDownloadPdf}
+          disabled={downloadingPdf}
+          style={{ marginLeft: "16px" }}
+        >
+          {downloadingPdf ? "Preparing PDF..." : "Download PDF"}
+        </button>
       </div>
+
+      {pdfError && <p style={{ color: "crimson" }}>{pdfError}</p>}
 
       <div
         style={{

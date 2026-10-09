@@ -1,5 +1,6 @@
-from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, permissions
 
 from .models import Proposal
 from .serializers import ProposalSerializer
@@ -8,13 +9,31 @@ from rest_framework import status
 from django.utils import timezone
 
 
+PROPOSAL_STAFF_ROLES = {"HR", "HR_ADMIN", "MANAGER", "SUPER_ADMIN"}
+
+
+class IsProposalStaff(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return (
+            bool(request.user and request.user.is_authenticated)
+            and request.user.role in PROPOSAL_STAFF_ROLES
+        )
+
+
+class IsProposalClient(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return (
+            bool(request.user and request.user.is_authenticated)
+            and request.user.role == "CLIENT"
+            and getattr(request.user, "client_profile", None) is not None
+        )
+
+
 class ProposalListCreateView(
     generics.ListCreateAPIView
 ):
     serializer_class = ProposalSerializer
-    permission_classes = [
-        IsAuthenticated,
-    ]
+    permission_classes = [permissions.IsAuthenticated, IsProposalStaff]
 
     def get_queryset(self):
         queryset = (
@@ -76,9 +95,7 @@ class ProposalDetailView(
     generics.RetrieveUpdateDestroyAPIView
 ):
     serializer_class = ProposalSerializer
-    permission_classes = [
-        IsAuthenticated,
-    ]
+    permission_classes = [permissions.IsAuthenticated, IsProposalStaff]
 
     def get_queryset(self):
         return (
@@ -94,7 +111,7 @@ class ProposalDetailView(
 
 class ClientProposalListView(generics.ListAPIView):
     serializer_class = ProposalSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsProposalClient]
 
     def get_queryset(self):
         if self.request.user.role != "CLIENT":
@@ -124,7 +141,7 @@ class ClientProposalListView(generics.ListAPIView):
 
 class ClientProposalDetailView(generics.RetrieveAPIView):
     serializer_class = ProposalSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsProposalClient]
 
     def get_queryset(self):
         if self.request.user.role != "CLIENT":
@@ -153,7 +170,7 @@ class ClientProposalDetailView(generics.RetrieveAPIView):
 
 class ClientProposalActionView(generics.GenericAPIView):
     serializer_class = ProposalSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsProposalClient]
 
     def get_queryset(self):
         if self.request.user.role != "CLIENT":
@@ -172,8 +189,11 @@ class ClientProposalActionView(generics.GenericAPIView):
             client=client
         )
 
+    @transaction.atomic
     def post(self, request, pk):
-        proposal = self.get_object()
+        proposal = get_object_or_404(
+            self.get_queryset().select_for_update(), pk=pk
+        )
 
         action = request.data.get("action")
 
