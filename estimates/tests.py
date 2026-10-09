@@ -578,6 +578,33 @@ class EstimateAccessLifecycleTests(APITestCase):
         mock_send.assert_called_once()
 
 
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"
+    )
+    @patch(
+        "estimates.views.EmailMessage.send",
+        side_effect=OSError("Email unavailable"),
+    )
+    def test_email_failure_keeps_estimate_in_draft(self, mock_send):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-SEND-FAILURE",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+        )
+        self.client.force_authenticate(user=self.staff)
+
+        with self.assertRaises(OSError):
+            self.client.post(
+                reverse("estimate-send", args=[estimate.pk]),
+                {},
+                format="json",
+            )
+
+        estimate.refresh_from_db()
+        self.assertEqual(estimate.status, Estimate.Status.DRAFT)
+        mock_send.assert_called_once()
+
+        
 class EstimateNumberingTests(APITestCase):
     def setUp(self):
         self.staff = User.objects.create_user(
