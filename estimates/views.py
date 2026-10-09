@@ -1,4 +1,6 @@
+from django.core.mail import EmailMessage
 from django.db import transaction
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.http import FileResponse
 from rest_framework import generics, permissions
@@ -161,13 +163,56 @@ class EstimateSendView(APIView):
     def post(self, request, pk):
         with transaction.atomic():
             estimate = get_object_or_404(
-                Estimate.objects.select_for_update(), pk=pk
+                Estimate.objects.select_for_update(),
+                pk=pk,
             )
+
             if estimate.status != Estimate.Status.DRAFT:
-                raise ValidationError({"status": "Only draft estimates can be sent."})
+                raise ValidationError(
+                    {"status": "Only draft estimates can be sent."}
+                )
+
+            client_email = (estimate.client.email or "").strip()
+
+            if not client_email:
+                raise ValidationError(
+                    {"client": "The client does not have an email address."}
+                )
+
+            pdf_buffer = generate_estimate_pdf(estimate)
+
+            email = EmailMessage(
+                subject=f"Estimate {estimate.estimate_number}",
+                body=(
+                    f"Dear {estimate.client.name},\n\n"
+                    f"Please find attached estimate "
+                    f"{estimate.estimate_number}.\n\n"
+                    f"Estimate total: INR {estimate.total:,.2f}\n"
+                    f"Issue date: {estimate.issue_date}\n"
+                    f"Expiry date: "
+                    f"{estimate.expiry_date or 'Not specified'}\n\n"
+                    "Please review the attached estimate and let us know "
+                    "if you have any questions.\n\n"
+                    "Regards,\n"
+                    "HR Portal"
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                to=[client_email],
+            )
+
+            email.attach(
+                f"estimate-{estimate.estimate_number}.pdf",
+                pdf_buffer.getvalue(),
+                "application/pdf",
+            )
+
+            email.send(fail_silently=False)
+
             estimate.status = Estimate.Status.SENT
             estimate.save(update_fields=["status", "updated_at"])
+
         return Response(EstimateSerializer(estimate).data)
+
 
 
 class ClientEstimateDecisionView(APIView):

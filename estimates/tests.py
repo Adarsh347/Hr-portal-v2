@@ -3,9 +3,11 @@ from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 import re
 from threading import Barrier
+from unittest.mock import patch
 
+from django.core import mail
 from django.db import close_old_connections
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
@@ -205,6 +207,7 @@ class EstimateAccessLifecycleTests(APITestCase):
         self.client_profile = Client.objects.create(
             user=self.client_user,
             name="Estimate Client",
+            email="estimate-client@example.com",
         )
         self.other_client_user = User.objects.create_user(
             username="other_estimate_client",
@@ -399,6 +402,9 @@ class EstimateAccessLifecycleTests(APITestCase):
         estimate.refresh_from_db()
         self.assertEqual(estimate.status, Estimate.Status.EXPIRED)
 
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"
+    )
     def test_staff_can_send_only_draft_estimates(self):
         estimate = Estimate.objects.create(
             estimate_number="EST-SEND-001",
@@ -407,12 +413,50 @@ class EstimateAccessLifecycleTests(APITestCase):
         )
         self.client.force_authenticate(user=self.staff)
         send_url = reverse("estimate-send", args=[estimate.pk])
+
         response = self.client.post(send_url, {}, format="json")
+
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["status"], Estimate.Status.SENT)
 
+        self.assertEqual(len(mail.outbox), 1)
+
+        email = mail.outbox[0]
+        self.assertEqual(email.to, ["estimate-client@example.com"])
+        self.assertEqual(email.subject, "Estimate EST-SEND-001")
+        self.assertIn("EST-SEND-001", email.body)
+
+        self.assertEqual(len(email.attachments), 1)
+
+        filename, content, content_type = email.attachments[0]
+        self.assertEqual(filename, "estimate-EST-SEND-001.pdf")
+        self.assertEqual(content_type, "application/pdf")
+        self.assertTrue(content.startswith(b"%PDF"))
+
         invalid_response = self.client.post(send_url, {}, format="json")
-        self.assertEqual(invalid_response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            invalid_response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+    def test_staff_cannot_send_estimate_when_client_has_no_email(self):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-SEND-NO-EMAIL",
+            client=self.other_client_profile,
+            issue_date="2026-10-08",
+        )
+        self.client.force_authenticate(user=self.staff)
+
+        response = self.client.post(
+            reverse("estimate-send", args=[estimate.pk]),
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        estimate.refresh_from_db()
+        self.assertEqual(estimate.status, Estimate.Status.DRAFT)
 
     def test_non_staff_cannot_send_estimates(self):
         estimate = Estimate.objects.create(
@@ -487,6 +531,51 @@ class EstimateAccessLifecycleTests(APITestCase):
             )
             response = self.client.post(reverse("estimate-send", args=[estimate.pk]), {}, format="json")
             self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"
+    )
+    @patch("estimates.views.EmailMessage.send", side_effect=OSError("Email unavailable"))
+    def test_email_failure_keeps_estimate_in_draft(self, mock_send):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-SEND-FAILURE",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+        )
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.post(
+            reverse("estimate-send", args=[estimate.pk]),
+            {},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        estimate.refresh_from_db()
+        self.assertEqual(estimate.status, Estimate.Status.DRAFT)
+        mock_send.assert_called_once()
+
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"
+    )
+    @patch(
+        "estimates.views.EmailMessage.send",
+        side_effect=OSError("Email unavailable"),
+    )
+    def test_email_failure_keeps_estimate_in_draft(self, mock_send):
+        estimate = Estimate.objects.create(
+            estimate_number="EST-SEND-FAILURE",
+            client=self.client_profile,
+            issue_date="2026-10-08",
+        )
+        self.client.force_authenticate(user=self.staff)
+        with self.assertRaises(OSError):
+            self.client.post(
+                reverse("estimate-send", args=[estimate.pk]),
+                {},
+                format="json",
+            )
+        estimate.refresh_from_db()
+        self.assertEqual(estimate.status, Estimate.Status.DRAFT)
+        mock_send.assert_called_once()
 
 
 class EstimateNumberingTests(APITestCase):
