@@ -11,6 +11,8 @@ function Projects() {
   const [saving, setSaving] = useState(false);
   const [milestoneSaving, setMilestoneSaving] = useState(false);
   const [taskSaving, setTaskSaving] = useState(false);
+  const [cloningTaskId, setCloningTaskId] = useState(null);
+  const [cloneTaskError, setCloneTaskError] = useState("");
 
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
@@ -1048,6 +1050,26 @@ function Projects() {
     });
 
     setTaskError("");
+  };
+
+  // ==========================================
+  // CLONE TASK
+  // ==========================================
+  const handleCloneTask = async (task) => {
+    try {
+      setCloneTaskError("");
+      setCloningTaskId(task.id);
+      await api.post(`projects/tasks/${task.id}/clone/`);
+      await loadTasks();
+    } catch (err) {
+      console.error("Clone task error:", err);
+      setCloneTaskError(
+        err.response?.data?.detail ||
+          "Unable to clone task. Please try again."
+      );
+    } finally {
+      setCloningTaskId(null);
+    }
   };
 
   // ==========================================
@@ -2824,6 +2846,17 @@ function Projects() {
                                                     }
                                                   </strong>
 
+                                                  <button
+                                                    type="button"
+                                                    className="secondary-button task-clone-button"
+                                                    onClick={() => handleCloneTask(task)}
+                                                    disabled={cloningTaskId === task.id}
+                                                    aria-label={`Clone ${task.title}`}
+                                                    title="Clone task"
+                                                  >
+                                                    {cloningTaskId === task.id ? "Cloning..." : "Clone"}
+                                                  </button>
+
                                                   <div className="task-badges">
 
                                                     <span
@@ -2846,6 +2879,12 @@ function Projects() {
                                                   </div>
 
                                                 </div>
+
+                                                {cloneTaskError && cloningTaskId === null && (
+                                                  <div className="dashboard-error" role="alert">
+                                                    {cloneTaskError}
+                                                  </div>
+                                                )}
 
                                                 {task.description && (
                                                   <p>

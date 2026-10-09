@@ -3,6 +3,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
 from employees.models import Employee
 from accounts.models import User
+from django.db import transaction
 from django.db.models import Q
 from rest_framework.response import Response
 from .models import ProjectFeedback
@@ -250,6 +251,54 @@ class TaskListCreateView(generics.ListCreateAPIView):
                 ),
                 task=task,
             )
+
+
+class TaskCloneView(generics.GenericAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        original = generics.get_object_or_404(
+            Task.objects.select_related("project", "milestone", "assigned_to"),
+            pk=kwargs["pk"],
+        )
+        cloned = Task.objects.create(
+            project=original.project,
+            milestone=original.milestone,
+            title=f"{original.title} (Copy)",
+            description=original.description,
+            assigned_to=original.assigned_to,
+            created_by=request.user,
+            status=Task.Status.TODO,
+            priority=original.priority,
+            start_date=original.start_date,
+            due_date=original.due_date,
+            estimated_hours=original.estimated_hours,
+        )
+
+        TaskChecklistItem.objects.bulk_create([
+            TaskChecklistItem(
+                task=cloned,
+                title=item.title,
+                is_completed=False,
+            )
+            for item in original.checklist_items.all()
+        ])
+        TaskLabelAssignment.objects.bulk_create([
+            TaskLabelAssignment(task=cloned, label=assignment.label)
+            for assignment in original.label_assignments.select_related("label")
+        ])
+
+        if cloned.assigned_to and cloned.assigned_to != request.user:
+            Notification.objects.create(
+                recipient=cloned.assigned_to,
+                notification_type=Notification.NotificationType.TASK,
+                title="Task assigned to you",
+                message=f'You have been assigned the task "{cloned.title}".',
+                task=cloned,
+            )
+
+        return Response(TaskSerializer(cloned).data, status=status.HTTP_201_CREATED)
 
 
 class RecurringTaskListCreateView(generics.ListCreateAPIView):

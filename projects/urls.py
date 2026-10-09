@@ -8,6 +8,7 @@ from .views import (
     MilestoneDetailView,
     TaskListCreateView,
     TaskDetailView,
+    TaskCloneView,
     RecurringTaskListCreateView,
     RecurringTaskDetailView,
     TaskChecklistListCreateView,
@@ -76,6 +77,11 @@ urlpatterns = [
         "tasks/<int:pk>/",
         TaskDetailView.as_view(),
         name="task-detail",
+    ),
+    path(
+        "tasks/<int:pk>/clone/",
+        TaskCloneView.as_view(),
+        name="task-clone",
     ),
 
     # Recurring Tasks
