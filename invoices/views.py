@@ -39,7 +39,7 @@ class InvoiceFromEstimateView(APIView):
     def post(self, request, estimate_id):
         try:
             estimate = (
-                Estimate.objects.select_for_update()
+                Estimate.objects.select_for_update(of=("self",))
                 .select_related("client", "project")
                 .prefetch_related("items")
                 .get(pk=estimate_id)

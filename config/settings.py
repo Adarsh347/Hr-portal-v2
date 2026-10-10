@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "invoices",
     "payments",
     "proposals",
+    "contracts",
 ]
 
 MIDDLEWARE = [

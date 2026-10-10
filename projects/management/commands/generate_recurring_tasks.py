@@ -37,7 +37,7 @@ class Command(BaseCommand):
             with transaction.atomic():
                 try:
                     recurring_task = (
-                        RecurringTask.objects.select_for_update()
+                        RecurringTask.objects.select_for_update(of=("self",))
                         .select_related("project", "assigned_to")
                         .get(pk=recurring_task_id)
                     )

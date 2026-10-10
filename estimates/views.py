@@ -222,7 +222,7 @@ class EstimateCreateProjectView(APIView):
     @transaction.atomic
     def post(self, request, pk):
         estimate = get_object_or_404(
-            Estimate.objects.select_for_update().select_related(
+            Estimate.objects.select_for_update(of=("self",)).select_related(
                 "client", "source_request", "project"
             ),
             pk=pk,

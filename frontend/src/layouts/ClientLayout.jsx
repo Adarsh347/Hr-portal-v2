@@ -2,8 +2,103 @@ import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import "./MainLayout.css";
 
+function NavIcon({ name }) {
+  const commonProps = {
+    width: 20,
+    height: 20,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+  };
+
+  const icons = {
+    dashboard: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <rect x="14" y="14" width="7" height="7" rx="1" />
+      </>
+    ),
+    projects: (
+      <>
+        <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <path d="M3 10h18" />
+      </>
+    ),
+    estimates: (
+      <>
+        <path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+        <path d="M14 3v5h5" />
+        <path d="M8 12h8M8 16h8" />
+      </>
+    ),
+    requests: (
+      <>
+        <path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+        <path d="M14 3v5h5" />
+        <path d="M8 12h8M8 16h5" />
+        <path d="m15 17 2 2 4-4" />
+      </>
+    ),
+    invoices: (
+      <>
+        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+        <path d="M9 8h6M9 12h6M9 16h3" />
+      </>
+    ),
+    payments: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M3 10h18M7 15h3" />
+      </>
+    ),
+    proposals: (
+      <>
+        <path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+        <path d="M14 3v5h5M8 12h8M8 16h6" />
+      </>
+    ),
+    contracts: (
+      <>
+        <path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+        <path d="M14 3v5h5M8 12h7M8 16h4" />
+        <path d="m13 18 2 2 4-4" />
+      </>
+    ),
+    logout: (
+      <>
+        <path d="M10 17l5-5-5-5" />
+        <path d="M15 12H3" />
+        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+      </>
+    ),
+  };
+
+  return <svg {...commonProps}>{icons[name] || null}</svg>;
+}
+
 function ClientLayout() {
   const { user, logout } = useAuth();
+
+  const navItems = [
+    { to: "/client-dashboard", label: "Dashboard", icon: "dashboard" },
+    { to: "/client-projects", label: "My Projects", icon: "projects" },
+    { to: "/client-estimates", label: "Estimates", icon: "estimates" },
+    {
+      to: "/client-estimate-requests",
+      label: "Estimate Requests",
+      icon: "requests",
+    },
+    { to: "/client-invoices", label: "Invoices", icon: "invoices" },
+    { to: "/client-payments", label: "Payments", icon: "payments" },
+    { to: "/client-proposals", label: "Proposals", icon: "proposals" },
+    { to: "/client-contracts", label: "My Contracts", icon: "contracts" },
+  ];
 
   return (
     <div className="app-layout">
@@ -17,34 +112,19 @@ function ClientLayout() {
           </div>
         </div>
 
-        <nav className="sidebar-nav">
-          <NavLink to="/client-dashboard">
-            📊 Dashboard
-          </NavLink>
-
-          <NavLink to="/client-projects">
-            📁 My Projects
-          </NavLink>
-
-          <NavLink to="/client-estimates">
-            🧾 Estimates
-          </NavLink>
-
-          <NavLink to="/client-estimate-requests">
-            📝 Estimate Requests
-          </NavLink>
-
-          <NavLink to="/client-invoices">
-            🧾 Invoices
-          </NavLink>
-
-          <NavLink to="/client-payments">
-            💳 Payments
-          </NavLink>
-
-          <NavLink to="/client-proposals">
-            📄 Proposals
-          </NavLink>
+        <nav className="sidebar-nav" aria-label="Client navigation">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                isActive ? "active" : undefined
+              }
+            >
+              <NavIcon name={item.icon} />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
         </nav>
 
         <div className="sidebar-bottom">
@@ -55,19 +135,22 @@ function ClientLayout() {
               fontSize: "14px",
             }}
           >
-            <strong>{user?.name}</strong>
+            <strong>{user?.name || "Client"}</strong>
+
             {user?.company && (
-              <div style={{ opacity: 0.7 }}>
+              <div style={{ opacity: 0.7, marginTop: "4px" }}>
                 {user.company}
               </div>
             )}
           </div>
 
           <button
+            type="button"
             className="logout-button"
             onClick={logout}
           >
-            🚪 Logout
+            <NavIcon name="logout" />
+            <span>Logout</span>
           </button>
         </div>
       </aside>
@@ -75,13 +158,8 @@ function ClientLayout() {
       <main className="main-content">
         <header className="topbar">
           <div>
-            <h1>
-              Welcome back, {user?.name}
-            </h1>
-
-            <p>
-              Here's an overview of your projects and account.
-            </p>
+            <h1>Welcome back, {user?.name || "Client"}</h1>
+            <p>Here's an overview of your projects and account.</p>
           </div>
         </header>
 

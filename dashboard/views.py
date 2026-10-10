@@ -9,6 +9,7 @@ from attendance.models import Attendance
 from employees.models import Employee
 from leave.models import LeaveRequest
 from payroll.models import PayrollRecord
+from datetime import timedelta
 
 
 
@@ -16,6 +17,67 @@ def money(value):
     if value is None:
         return "0.00"
     return f"{value:.2f}"
+
+
+def upcoming_employee_events(employees, today, days=30):
+    end_date = today + timedelta(days=days)
+    events = []
+
+    def date_in_year(value, year):
+        try:
+            return value.replace(year=year)
+        except ValueError:
+            # Handle February 29 in non-leap years.
+            return value.replace(year=year, day=28)
+
+    for employee in employees:
+        name = f"{employee.first_name} {employee.last_name}".strip()
+
+        if employee.date_of_birth:
+            birthday = date_in_year(
+                employee.date_of_birth, today.year
+            )
+            if birthday < today:
+                birthday = date_in_year(
+                    employee.date_of_birth, today.year + 1
+                )
+
+            if today <= birthday <= end_date:
+                events.append({
+                    "type": "BIRTHDAY",
+                    "employee_id": employee.id,
+                    "employee_name": name,
+                    "date": birthday.isoformat(),
+                    "days_until": (birthday - today).days,
+                })
+
+        if employee.hire_date:
+            anniversary = date_in_year(
+                employee.hire_date, today.year
+            )
+            if anniversary < today:
+                anniversary = date_in_year(
+                    employee.hire_date, today.year + 1
+                )
+
+            years = anniversary.year - employee.hire_date.year
+
+            if today <= anniversary <= end_date and years > 0:
+                events.append({
+                    "type": "WORK_ANNIVERSARY",
+                    "employee_id": employee.id,
+                    "employee_name": name,
+                    "date": anniversary.isoformat(),
+                    "years": years,
+                    "days_until": (anniversary - today).days,
+                })
+
+    return sorted(
+        events,
+        key=lambda event: (event["date"], event["employee_name"]),
+    )
+
+
 
 class IsHROrSuperAdmin:
     def has_permission(self, request, view):
@@ -38,6 +100,20 @@ class HRDashboardView(APIView):
         today = timezone.localdate()
 
         employees = Employee.objects.all()
+
+
+        upcoming_events = upcoming_employee_events(
+            employees.filter(
+                employment_status=Employee.EmploymentStatus.ACTIVE
+            ).only(
+                "id",
+                "first_name",
+                "last_name",
+                "date_of_birth",
+                "hire_date",
+            ),
+            today,
+        )
 
         total_employees = employees.count()
         active_employees = employees.filter(
@@ -120,6 +196,7 @@ class HRDashboardView(APIView):
                 "attendance_today": attendance_summary,
                 "pending_leave_requests": pending_leave_requests,
                 "payroll": payroll_summary,
+                "upcoming_events": upcoming_events,
             }
         )
 

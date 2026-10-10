@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
+import HRDashboard from "./pages/HRDashboard";
 import MainLayout from "./layouts/MainLayout";
 
 import Attendance from "./pages/Attendance";
@@ -33,6 +34,12 @@ import Payments from "./pages/Payments";
 import Proposals from "./pages/Proposals";
 import ProposalDetails from "./pages/ProposalDetails";
 import ProposalForm from "./pages/ProposalForm";
+
+import Contracts from "./pages/Contracts";
+import ContractDetails from "./pages/ContractDetails";
+import ContractForm from "./pages/ContractForm";
+import ClientContracts from "./pages/ClientContracts";
+import ClientContractDetails from "./pages/ClientContractDetails";
 
 /* Client Portal */
 import ClientLayout from "./layouts/ClientLayout";
@@ -71,6 +78,20 @@ function ProtectedRoute({ children }) {
    Client Protected Route
 ========================= */
 
+function HRDashboardRoute({ children }) {
+  const { user } = useAuth();
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!["HR_ADMIN", "SUPER_ADMIN"].includes(user.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
 function ClientRoute({ children }) {
   const { user } = useAuth();
 
@@ -79,6 +100,21 @@ function ClientRoute({ children }) {
   }
 
   if (user.role !== "CLIENT") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
+function ContractStaffRoute({ children }) {
+  const { user } = useAuth();
+  const allowedRoles = ["SUPER_ADMIN", "HR_ADMIN", "MANAGER", "FINANCE"];
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!allowedRoles.includes(user.role)) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -181,6 +217,16 @@ function AppRoutes() {
           path="/client-proposals/:id"
           element={<ClientProposalDetails />}
         />
+
+        <Route
+          path="/client-contracts"
+          element={<ClientContracts />}
+        />
+
+        <Route
+          path="/client-contracts/:id"
+          element={<ClientContractDetails />}
+        />
       </Route>
 
 
@@ -200,6 +246,15 @@ function AppRoutes() {
         <Route
           path="/dashboard"
           element={<Dashboard />}
+        />
+
+        <Route
+          path="/hr-dashboard"
+          element={
+            <HRDashboardRoute>
+              <HRDashboard />
+            </HRDashboardRoute>
+          }
         />
 
 
@@ -364,6 +419,34 @@ function AppRoutes() {
         <Route
           path="/proposals/:id"
           element={<ProposalDetails />}
+        />
+
+        {/* Contracts */}
+        <Route
+          path="/contracts"
+          element={
+            <ContractStaffRoute>
+              <Contracts />
+            </ContractStaffRoute>
+          }
+        />
+
+        <Route
+          path="/contracts/new"
+          element={
+            <ContractStaffRoute>
+              <ContractForm />
+            </ContractStaffRoute>
+          }
+        />
+
+        <Route
+          path="/contracts/:id"
+          element={
+            <ContractStaffRoute>
+              <ContractDetails />
+            </ContractStaffRoute>
+          }
         />
 
       </Route>

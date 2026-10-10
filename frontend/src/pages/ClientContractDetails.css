@@ -1,0 +1,125 @@
+.client-contract-details-page {
+  padding: 24px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.client-contract-back {
+  display: inline-block;
+  margin-bottom: 22px;
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.client-contract-back:hover {
+  text-decoration: underline;
+}
+
+.client-contract-details-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.client-contract-details-number {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.client-contract-details-header h1 {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.client-contract-details-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.client-contract-details-card {
+  margin-bottom: 18px;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.client-contract-details-card h2 {
+  margin: 0 0 20px;
+  font-size: 18px;
+}
+
+.client-contract-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.client-contract-details-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.client-contract-details-grid span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.client-contract-details-grid strong {
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.client-contract-long-text {
+  margin: 0;
+  color: #334155;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.client-contract-muted {
+  margin: 0;
+  color: #64748b;
+}
+
+.client-contract-details-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.client-contract-details-error {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+  .client-contract-details-page {
+    padding: 16px;
+  }
+
+  .client-contract-details-header {
+    flex-direction: column;
+  }
+
+  .client-contract-details-card {
+    padding: 16px;
+  }
+
+  .client-contract-details-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

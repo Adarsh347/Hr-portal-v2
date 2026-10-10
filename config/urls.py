@@ -40,6 +40,7 @@ urlpatterns = [
     path("api/invoices/", include("invoices.urls")),
     path("api/payments/", include("payments.urls")),
     path("api/proposals/", include("proposals.urls")),
+    path("api/contracts/", include("contracts.urls")),
 ]
 
 if settings.DEBUG:

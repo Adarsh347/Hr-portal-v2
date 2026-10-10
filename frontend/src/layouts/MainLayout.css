@@ -426,3 +426,36 @@
     display: none;
   }
 }
+
+
+.sidebar-nav > a,
+.sidebar-bottom > a,
+.sidebar-bottom > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar-nav > a svg,
+.sidebar-bottom > a svg,
+.sidebar-bottom > button svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+
+.sidebar-nav > a span,
+.sidebar-bottom > a span,
+.sidebar-bottom > button span {
+  line-height: 1.4;
+}
+
+.sidebar-nav .nav-section {
+  margin-top: 22px;
+}
+
+.sidebar-nav > a.active svg,
+.sidebar-bottom > a.active svg {
+  stroke-width: 2.2;
+}
