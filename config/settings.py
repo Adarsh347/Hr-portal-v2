@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "payments",
     "proposals",
     "contracts",
+    "client_chat",
 ]
 
 MIDDLEWARE = [

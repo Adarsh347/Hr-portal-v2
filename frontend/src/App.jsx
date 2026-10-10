@@ -55,9 +55,9 @@ import ClientPayments from "./pages/ClientPayments";
 import ClientProposals from "./pages/ClientProposals";
 import ClientProposalDetails from "./pages/ClientProposalDetails";
 import ProjectFeedback from "./pages/ProjectFeedback";
+import ClientChat from "./pages/chat/ClientChat";
 
 import "./App.css";
-
 
 /* =========================
    General Protected Route
@@ -73,9 +73,8 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-
 /* =========================
-   Client Protected Route
+   HR Dashboard Route
 ========================= */
 
 function HRDashboardRoute({ children }) {
@@ -92,6 +91,10 @@ function HRDashboardRoute({ children }) {
   return children;
 }
 
+/* =========================
+   Client Protected Route
+========================= */
+
 function ClientRoute({ children }) {
   const { user } = useAuth();
 
@@ -106,9 +109,19 @@ function ClientRoute({ children }) {
   return children;
 }
 
+/* =========================
+   Contract Staff Route
+========================= */
+
 function ContractStaffRoute({ children }) {
   const { user } = useAuth();
-  const allowedRoles = ["SUPER_ADMIN", "HR_ADMIN", "MANAGER", "FINANCE"];
+
+  const allowedRoles = [
+    "SUPER_ADMIN",
+    "HR_ADMIN",
+    "MANAGER",
+    "FINANCE",
+  ];
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -120,10 +133,20 @@ function ContractStaffRoute({ children }) {
 
   return children;
 }
+
+/* =========================
+   Estimate Request Staff Route
+========================= */
 
 function EstimateRequestStaffRoute({ children }) {
   const { user } = useAuth();
-  const allowedRoles = ["HR", "HR_ADMIN", "MANAGER", "SUPER_ADMIN"];
+
+  const allowedRoles = [
+    "HR",
+    "HR_ADMIN",
+    "MANAGER",
+    "SUPER_ADMIN",
+  ];
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -135,7 +158,6 @@ function EstimateRequestStaffRoute({ children }) {
 
   return children;
 }
-
 
 /* =========================
    Application Routes
@@ -144,13 +166,8 @@ function EstimateRequestStaffRoute({ children }) {
 function AppRoutes() {
   return (
     <Routes>
-
-      {/* =========================
-          Login
-      ========================= */}
-
+      {/* Login */}
       <Route path="/login" element={<Login />} />
-
 
       {/* =========================
           CLIENT PORTAL
@@ -227,8 +244,13 @@ function AppRoutes() {
           path="/client-contracts/:id"
           element={<ClientContractDetails />}
         />
-      </Route>
 
+        {/* Client Chat */}
+        <Route
+          path="/client-messages"
+          element={<ClientChat />}
+        />
+      </Route>
 
       {/* =========================
           HR / EMPLOYEE PORTAL
@@ -241,7 +263,6 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       >
-
         {/* Dashboard */}
         <Route
           path="/dashboard"
@@ -257,7 +278,6 @@ function AppRoutes() {
           }
         />
 
-
         {/* Attendance */}
         <Route
           path="/attendance"
@@ -269,20 +289,17 @@ function AppRoutes() {
           element={<AttendanceManagement />}
         />
 
-
         {/* Leave */}
         <Route
           path="/leave"
           element={<Leave />}
         />
 
-
         {/* Payroll */}
         <Route
           path="/payroll"
           element={<Payroll />}
         />
-
 
         {/* Employees */}
         <Route
@@ -300,20 +317,17 @@ function AppRoutes() {
           element={<Employees />}
         />
 
-
         {/* Reports */}
         <Route
           path="/reports"
           element={<Reports />}
         />
 
-
         {/* Settings */}
         <Route
           path="/settings"
           element={<Settings />}
         />
-
 
         {/* Projects */}
         <Route
@@ -331,13 +345,17 @@ function AppRoutes() {
           element={<ProjectFeedback />}
         />
 
+        {/* Staff Chat */}
+        <Route
+          path="/client-chat"
+          element={<ClientChat />}
+        />
 
         {/* Clients */}
         <Route
           path="/clients"
           element={<Clients />}
         />
-
 
         {/* Estimates */}
         <Route
@@ -368,7 +386,6 @@ function AppRoutes() {
           }
         />
 
-
         {/* Invoices */}
         <Route
           path="/invoices"
@@ -379,7 +396,6 @@ function AppRoutes() {
           path="/invoices/:id"
           element={<InvoiceDetails />}
         />
-
 
         {/* Recurring Invoices */}
         <Route
@@ -392,13 +408,11 @@ function AppRoutes() {
           element={<RecurringInvoiceDetails />}
         />
 
-
         {/* Payments */}
         <Route
           path="/payments"
           element={<Payments />}
         />
-
 
         {/* Proposals */}
         <Route
@@ -448,14 +462,9 @@ function AppRoutes() {
             </ContractStaffRoute>
           }
         />
-
       </Route>
 
-
-      {/* =========================
-          DEFAULT ROUTES
-      ========================= */}
-
+      {/* Default Routes */}
       <Route
         path="/"
         element={<Navigate to="/dashboard" replace />}
@@ -465,11 +474,9 @@ function AppRoutes() {
         path="*"
         element={<Navigate to="/dashboard" replace />}
       />
-
     </Routes>
   );
 }
-
 
 /* =========================
    Main Application

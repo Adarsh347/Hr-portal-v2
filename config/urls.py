@@ -41,6 +41,7 @@ urlpatterns = [
     path("api/payments/", include("payments.urls")),
     path("api/proposals/", include("proposals.urls")),
     path("api/contracts/", include("contracts.urls")),
+    path("api/chat/", include("client_chat.urls")),
 ]
 
 if settings.DEBUG:

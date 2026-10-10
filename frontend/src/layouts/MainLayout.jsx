@@ -295,6 +295,13 @@ function MainLayout() {
             <span>Payroll</span>
           </NavLink>
 
+
+          <NavLink to="/client-chat">
+            <NavIcon name="message" />
+            <span>Client Chat</span>
+          </NavLink>
+
+
           {isHR && (
             <NavLink to="/reports">
               <NavIcon name="reports" />
