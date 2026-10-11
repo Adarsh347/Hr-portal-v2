@@ -10,6 +10,7 @@ from django.db.models import Q
 from rest_framework.response import Response
 from .models import ProjectFeedback
 from .serializers import ProjectFeedbackSerializer
+from project_chat.services import sync_project_chat_members
 
 
 
@@ -46,19 +47,37 @@ from .serializers import (
 )
 
 
+
 class ProjectListCreateView(generics.ListCreateAPIView):
     queryset = Project.objects.all().prefetch_related("members")
     serializer_class = ProjectSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save()
+        project = serializer.save()
+
+        sync_project_chat_members(
+            project,
+            created_by=self.request.user,
+            include_creator=True,
+        )
+
 
 
 class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Project.objects.all().prefetch_related("members")
     serializer_class = ProjectSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        project = serializer.save()
+
+        sync_project_chat_members(
+            project,
+            include_creator=False,
+        )
 
 
 class TaskDetailView(

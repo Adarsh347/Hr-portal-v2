@@ -18,6 +18,7 @@ import AttendanceManagement from "./pages/AttendanceManagement";
 import Projects from "./pages/Projects";
 import Clients from "./pages/Clients";
 import ProjectDetails from "./pages/ProjectDetails";
+import ProjectChat from "./pages/ProjectChat";
 
 import Estimates from "./pages/Estimates";
 import EstimateDetails from "./pages/EstimateDetails";
@@ -110,18 +111,49 @@ function ClientRoute({ children }) {
 }
 
 /* =========================
+   Internal Project Chat Route
+========================= */
+
+function InternalProjectChatRoute({ children }) {
+  const { user } = useAuth();
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user.role === "CLIENT") {
+    return <Navigate to="/client-dashboard" replace />;
+  }
+
+  const allowedRoles = [
+    "SUPER_ADMIN",
+    "HR_ADMIN",
+    "MANAGER",
+    "EMPLOYEE",
+    "FINANCE",
+    "RECRUITER",
+  ];
+
+  if (!allowedRoles.includes(user.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
+/* =========================
    Contract Staff Route
 ========================= */
 
 function ContractStaffRoute({ children }) {
-  const { user } = useAuth();
-
   const allowedRoles = [
     "SUPER_ADMIN",
     "HR_ADMIN",
     "MANAGER",
     "FINANCE",
   ];
+
+  const { user } = useAuth();
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -139,14 +171,14 @@ function ContractStaffRoute({ children }) {
 ========================= */
 
 function EstimateRequestStaffRoute({ children }) {
-  const { user } = useAuth();
-
   const allowedRoles = [
     "HR",
     "HR_ADMIN",
     "MANAGER",
     "SUPER_ADMIN",
   ];
+
+  const { user } = useAuth();
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -245,7 +277,7 @@ function AppRoutes() {
           element={<ClientContractDetails />}
         />
 
-        {/* Client Chat */}
+        {/* Existing Client Chat: unchanged */}
         <Route
           path="/client-messages"
           element={<ClientChat />}
@@ -345,10 +377,20 @@ function AppRoutes() {
           element={<ProjectFeedback />}
         />
 
-        {/* Staff Chat */}
+        {/* Existing Staff Client Chat: unchanged */}
         <Route
           path="/client-chat"
           element={<ClientChat />}
+        />
+
+        {/* Internal Project Chat */}
+        <Route
+          path="/project-chat"
+          element={
+            <InternalProjectChatRoute>
+              <ProjectChat />
+            </InternalProjectChatRoute>
+          }
         />
 
         {/* Clients */}
