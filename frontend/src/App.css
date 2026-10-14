@@ -1610,18 +1610,67 @@ input {
   background: #ffffff;
 }
 
+
+.milestone-item {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .milestone-item-main {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .milestone-item-title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+
+.milestone-item-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.milestone-item-title-row > strong {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.milestone-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.milestone-status {
+  flex: 0 1 auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .milestone-item-actions {
@@ -1762,7 +1811,12 @@ input {
   gap: 8px;
 }
 
+
 .task-item {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 12px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -1773,7 +1827,29 @@ input {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
+
+.task-item-main > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.task-item-title-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 
 .task-item-title-row {
   display: flex;
@@ -2857,4 +2933,329 @@ input {
 .mention-suggestion span {
   color: #64748b;
   font-size: 11px;
+}
+
+
+/* =========================================================
+   PROJECT LAYOUT FIXES
+   These final overrides prevent milestone/task content from
+   overflowing and keep project cards responsive.
+========================================================= */
+
+.projects-page,
+.projects-grid,
+.projects-grid > *,
+.projects-grid .dashboard-card,
+.project-milestones,
+.milestone-list,
+.milestone-item,
+.milestone-item-main,
+.milestone-tasks,
+.task-list,
+.task-item,
+.task-item-main,
+.task-time-tracking,
+.task-comments,
+.task-attachments,
+.task-checklist {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.projects-page {
+  width: 100%;
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px;
+  width: 100%;
+}
+
+.projects-grid > * {
+  min-width: 0;
+}
+
+.projects-grid .dashboard-card {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.project-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-shrink: 1;
+}
+
+.project-info-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.project-info-grid > div,
+.project-info-grid strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-progress-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.milestone-form,
+.task-form,
+.recurring-task-form,
+.time-entry-form,
+.comment-form,
+.attachment-form {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.milestone-form-grid,
+.task-form-grid,
+.time-entry-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.milestone-item {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.milestone-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.milestone-item-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+
+.milestone-item-title-row > strong {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 14px;
+  color: #1e293b;
+  overflow-wrap: anywhere;
+}
+
+.milestone-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.milestone-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.milestone-dates,
+.task-meta,
+.recurring-task-meta {
+  overflow-wrap: anywhere;
+}
+
+.task-item {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.task-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.task-item-main > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.task-item-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.task-item-title-row > strong {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 13px;
+  color: #1e293b;
+  overflow-wrap: anywhere;
+}
+
+.task-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.task-priority,
+.task-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 4px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.recurring-task-title-row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.recurring-task-title-row > strong,
+.recurring-task-main,
+.recurring-task-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.time-entry-item > div {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.form-actions {
+  flex-wrap: wrap;
+}
+
+.form-actions button {
+  max-width: 100%;
+}
+
+@media (max-width: 700px) {
+  .projects-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .projects-grid .dashboard-card {
+    padding: 16px;
+  }
+
+  .project-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .project-info-grid,
+  .milestone-form-grid,
+  .task-form-grid,
+  .time-entry-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .project-milestones-header,
+  .milestone-tasks-header,
+  .project-recurring-tasks-header,
+  .task-comments-header,
+  .task-attachments-header,
+  .task-checklist-header,
+  .task-time-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .milestone-item-title-row,
+  .task-item-title-row {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .milestone-item-actions,
+  .task-badges {
+    width: 100%;
+  }
+
+  .milestone-dates,
+  .task-meta,
+  .recurring-task-meta {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .form-actions {
+    justify-content: flex-start;
+  }
+
+  .form-actions button {
+    max-width: 100%;
+  }
+
+  .attachment-item {
+    min-width: 0;
+    max-width: 100%;
+  }
 }
