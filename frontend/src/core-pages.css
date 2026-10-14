@@ -1,0 +1,618 @@
+.dashboard-header {
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.dashboard-header h2 {
+  color: var(--color-ink);
+  font-size: 23px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.dashboard-header p {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.stats-grid,
+.attendance-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stats-grid {
+  margin-bottom: 18px;
+}
+
+.stat-card,
+.summary-card,
+.dashboard-card,
+.attendance-card,
+.leave-balance-card,
+.payslip-card {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.stat-card,
+.summary-card {
+  padding: 17px;
+}
+
+.stat-card p,
+.summary-card span,
+.attendance-label,
+.leave-balance-card span,
+.leave-balance-card small,
+.info-grid span,
+.payroll-summary span,
+.employee-info-list span:first-child,
+.settings-account p {
+  color: var(--color-muted);
+}
+
+.stat-card h3,
+.summary-card strong,
+.info-grid strong,
+.payroll-summary strong,
+.leave-balance-card strong,
+.settings-role strong {
+  color: var(--color-ink);
+}
+
+.stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.dashboard-grid {
+  gap: 14px;
+}
+
+.dashboard-card {
+  padding: 20px;
+}
+
+.card-header {
+  border-color: var(--color-border);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.card-header h3 {
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.attendance-card {
+  gap: 20px;
+  padding: 20px;
+}
+
+.attendance-card h3 {
+  color: var(--color-ink);
+  font-size: 20px;
+}
+
+.attendance-card p {
+  color: var(--color-muted);
+}
+
+.attendance-actions,
+.form-actions {
+  flex-wrap: wrap;
+}
+
+.check-in-button,
+.check-out-button,
+.primary-button,
+.submit-button,
+.secondary-button,
+.view-button,
+.close-button {
+  min-height: 36px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.check-in-button,
+.check-out-button,
+.primary-button,
+.submit-button {
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.check-in-button:hover,
+.check-out-button:hover,
+.primary-button:hover,
+.submit-button:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+.primary-button,
+.secondary-button {
+  padding: 9px 14px;
+}
+
+.secondary-button,
+.close-button {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.secondary-button:hover,
+.close-button:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-canvas);
+}
+
+.view-button {
+  border: 1px solid var(--color-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.view-button:hover {
+  background: #dce9e4;
+}
+
+.form-group label,
+.settings-form label {
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea,
+.settings-form input {
+  min-height: 38px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus,
+.settings-form input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(52, 114, 100, 0.12);
+}
+
+.table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.attendance-table {
+  table-layout: auto;
+  min-width: 640px;
+  background: var(--color-surface);
+}
+
+.attendance-table th,
+.attendance-table td {
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12px;
+}
+
+.attendance-table th {
+  background: #f8f9f7;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.attendance-table td {
+  color: var(--color-ink);
+}
+
+.attendance-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.employee-name-button,
+.back-button {
+  color: var(--color-accent);
+}
+
+.status-button,
+.status-badge {
+  border-radius: 5px;
+}
+
+.status-active {
+  background: #e9f1ee;
+  color: #285d52;
+}
+
+.leave-balance-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.leave-balance-card {
+  padding: 18px;
+}
+
+.leave-balance-card strong {
+  font-size: 25px;
+}
+
+.leave-form-card,
+.employee-form-card {
+  margin-bottom: 16px;
+}
+
+.submit-button {
+  padding: 10px 16px;
+}
+
+.payslip-card {
+  padding: 20px;
+}
+
+.payslip-header {
+  border-color: var(--color-border);
+}
+
+.payslip-header h3,
+.payslip-total,
+.payslip-total span {
+  color: var(--color-ink);
+}
+
+.payslip-header p,
+.employee-payslip-info span,
+.payslip-row span {
+  color: var(--color-muted);
+}
+
+.payslip-row {
+  border-color: var(--color-border);
+}
+
+.net-pay {
+  background: var(--color-accent-soft);
+}
+
+.net-pay span,
+.net-pay strong {
+  color: var(--color-accent-hover);
+}
+
+.settings-grid {
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  gap: 14px;
+}
+
+.settings-role {
+  border-color: var(--color-border);
+}
+
+.dashboard-error,
+.dashboard-success,
+.success-message {
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+}
+
+.dashboard-error {
+  border-color: #f1d7d4;
+  background: #fff6f5;
+  color: #9e3931;
+}
+
+.dashboard-success,
+.success-message {
+  border-color: #d3e6dc;
+  background: #f0f7f3;
+  color: #285d52;
+}
+
+.projects-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+  gap: 14px;
+}
+
+.projects-grid .dashboard-card {
+  padding: 19px;
+  border-radius: var(--radius-panel);
+}
+
+.project-card-header {
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.project-title {
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.project-code,
+.project-description,
+.project-info-grid span,
+.project-progress-header span {
+  color: var(--color-muted);
+}
+
+.project-info-grid {
+  gap: 12px;
+}
+
+.project-info-grid strong {
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
+.project-progress {
+  margin-top: 18px;
+}
+
+.progress-bar,
+.progress-track {
+  height: 6px;
+  border-radius: 4px;
+  background: #e9ede8;
+}
+
+.progress-fill {
+  background: var(--color-accent);
+}
+
+.project-milestones,
+.project-recurring-tasks {
+  border-color: var(--color-border);
+}
+
+.milestone-item,
+.task-item,
+.recurring-task-item {
+  border-color: var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.milestone-item-title-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 9px 12px;
+}
+
+.milestone-item-title-row > strong {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  color: var(--color-ink);
+}
+
+.milestone-item-actions {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: flex-end;
+}
+
+.milestone-item-actions .secondary-button {
+  padding: 6px 9px;
+  min-height: 30px;
+  font-size: 11px;
+}
+
+.milestone-status {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: #f5f7f4;
+  color: var(--color-muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.milestone-status.PENDING {
+  background: #f7f3e9;
+  color: #75633d;
+}
+
+.milestone-status.IN_PROGRESS {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.milestone-status.COMPLETED {
+  background: #edf4ef;
+  color: #38634c;
+}
+
+.task-item-title-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.task-item-title-row > strong {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--color-ink);
+}
+
+.task-item-title-row .task-clone-button {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 30px;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.task-badges {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.task-priority,
+.task-status {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: #f5f7f4;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.task-priority.LOW,
+.task-status.TODO,
+.task-status.CANCELLED {
+  background: #f5f7f4;
+  color: var(--color-muted);
+}
+
+.task-priority.MEDIUM,
+.task-priority.HIGH,
+.task-priority.URGENT {
+  background: #f7f3e9;
+  color: #75633d;
+}
+
+.task-status.IN_PROGRESS,
+.task-status.REVIEW {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.task-status.COMPLETED {
+  background: #edf4ef;
+  color: #38634c;
+}
+
+.task-status:disabled {
+  opacity: 0.65;
+}
+
+.task-meta,
+.recurring-task-meta {
+  color: var(--color-muted);
+}
+
+.task-meta strong,
+.recurring-task-meta strong {
+  color: var(--color-ink);
+}
+
+@media (max-width: 1000px) {
+  .stats-grid,
+  .attendance-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-header > button {
+    width: 100%;
+  }
+
+  .projects-grid .dashboard-card {
+    padding: 16px;
+  }
+
+  .milestone-item-title-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .milestone-item-title-row > strong,
+  .milestone-item-actions,
+  .milestone-status {
+    grid-column: 1;
+  }
+
+  .milestone-item-actions {
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+
+  .milestone-status {
+    grid-row: 3;
+  }
+
+  .task-item-title-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .task-badges {
+    width: auto;
+  }
+
+  .stats-grid,
+  .attendance-summary,
+  .leave-balance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .dashboard-card {
+    padding: 15px;
+  }
+
+  .attendance-card {
+    align-items: stretch;
+  }
+
+  .attendance-actions > button {
+    flex: 1 1 130px;
+  }
+
+  .form-actions > button {
+    flex: 1 1 120px;
+  }
+
+  .employee-payslip-info {
+    gap: 18px 24px;
+  }
+}
+
+@media (max-width: 430px) {
+  .stats-grid,
+  .attendance-summary,
+  .leave-balance-grid {
+    grid-template-columns: 1fr;
+  }
+}

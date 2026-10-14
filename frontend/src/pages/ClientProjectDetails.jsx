@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Star } from "lucide-react";
 import api from "../services/api";
 
 function ClientProjectDetails() {
@@ -227,7 +228,7 @@ function ClientProjectDetails() {
                 style={{
                   width: `${project.progress ?? 0}%`,
                   height: "100%",
-                  background: "#2563eb",
+                  background: "var(--color-accent)",
                 }}
               />
             </div>
@@ -324,11 +325,11 @@ function ClientProjectDetails() {
                   maxWidth: "300px",
                 }}
               >
-                <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
-                <option value="4">⭐⭐⭐⭐ Good</option>
-                <option value="3">⭐⭐⭐ Average</option>
-                <option value="2">⭐⭐ Poor</option>
-                <option value="1">⭐ Very Poor</option>
+                <option value="5">Excellent (5/5)</option>
+                <option value="4">Good (4/5)</option>
+                <option value="3">Average (3/5)</option>
+                <option value="2">Poor (2/5)</option>
+                <option value="1">Very Poor (1/5)</option>
               </select>
             </div>
               
@@ -421,9 +422,14 @@ function ClientProjectDetails() {
                   {item.client_name}
                 </strong>
 
-                <span>
-                  {"⭐".repeat(item.rating || 0)}
-                </span>
+                {item.rating ? (
+                  <span className="feedback-rating" aria-label={`Rating ${item.rating} out of 5`}>
+                    <Star size={14} fill="currentColor" aria-hidden="true" />
+                    {item.rating}/5
+                  </span>
+                ) : (
+                  <span>Not rated</span>
+                )}
               </div>
 
               <p style={{ marginTop: "10px" }}>

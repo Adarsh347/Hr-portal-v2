@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { Pencil, Trash2 } from "lucide-react";
 import api from "../services/api";
 import { downloadBlobResponse, getPdfDownloadError } from "../services/download";
 import "./EstimateDetails.css";
@@ -327,14 +328,14 @@ export default function EstimateDetails() {
                 </button>
               )}
               <button onClick={() => setEditing(true)}>
-                ✏️ Edit
+                <Pencil size={14} aria-hidden="true" /> Edit
               </button>
 
               <button
                 className="danger-button"
                 onClick={handleDelete}
               >
-                🗑️ Delete
+                <Trash2 size={14} aria-hidden="true" /> Delete
               </button>
             </>
           )}

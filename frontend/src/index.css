@@ -1,3 +1,28 @@
+ :root {
+  font-family: "Aptos", "Avenir Next", "Segoe UI", sans-serif;
+  color: #202924;
+  background: #f5f6f3;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --color-ink: #202924;
+  --color-muted: #707a73;
+  --color-subtle: #929a94;
+  --color-surface: #ffffff;
+  --color-canvas: #f5f6f3;
+  --color-border: #e4e8e2;
+  --color-border-strong: #d5dbd4;
+  --color-accent: #347264;
+  --color-accent-hover: #285d52;
+  --color-accent-soft: #e9f1ee;
+  --shadow-menu: 0 12px 32px rgba(32, 41, 36, 0.12), 0 2px 8px rgba(32, 41, 36, 0.05);
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --space-page: clamp(18px, 3vw, 36px);
+}
+
 html,
 body,
 #root {
@@ -6,4 +31,6 @@ body,
 
 body {
   margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
 }

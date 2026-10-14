@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LockKeyhole } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 
@@ -149,7 +150,7 @@ function Settings() {
         {/* Change Password */}
         <div className="dashboard-card">
           <div className="card-header">
-            <h3>🔐 Change Password</h3>
+            <h3 className="icon-heading"><LockKeyhole size={16} aria-hidden="true" /> Change Password</h3>
           </div>
 
           <form

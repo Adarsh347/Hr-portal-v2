@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../services/api";
 import "./ClientChat.css";
-import { Paperclip, FileText, X } from "lucide-react";
+import { ArrowUpRight, FileText, Mail, Paperclip, X } from "lucide-react";
 
 function formatTime(value) {
   if (!value) return "";
@@ -600,7 +600,7 @@ export default function ClientChat() {
                 </div>
               ) : conversations.length === 0 ? (
                 <div className="client-chat-empty">
-                  <span className="client-chat-empty-icon">✉</span>
+                  <span className="client-chat-empty-icon"><Mail size={22} aria-hidden="true" /></span>
                   <strong>No client messages yet</strong>
                   <p>
                     Select a client above to open their conversation.
@@ -676,7 +676,7 @@ export default function ClientChat() {
         <section className="client-chat-main">
           {!activeConversation ? (
             <div className="client-chat-welcome">
-              <span className="client-chat-welcome-icon">✉</span>
+              <span className="client-chat-welcome-icon"><Mail size={22} aria-hidden="true" /></span>
 
               <h2>
                 {isClient
@@ -954,7 +954,7 @@ export default function ClientChat() {
                       }
                     >
                       {sending ? "Sending..." : "Send message"}
-                      <span aria-hidden="true"> ↗</span>
+                      <ArrowUpRight size={14} aria-hidden="true" />
                     </button>
                   </div>
                 </div>

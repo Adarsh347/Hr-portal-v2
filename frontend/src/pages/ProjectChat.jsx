@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Mail, Paperclip } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import "./ProjectChat.css";
@@ -395,7 +396,7 @@ function ProjectChat() {
         <section className="project-chat-panel">
           {!activeChat ? (
             <div className="project-chat-welcome">
-              <div className="project-chat-welcome-icon">✉</div>
+              <div className="project-chat-welcome-icon"><Mail size={22} aria-hidden="true" /></div>
               <h3>Select a project</h3>
               <p>Choose a conversation to view messages.</p>
             </div>
@@ -471,7 +472,7 @@ function ProjectChat() {
                           target="_blank"
                           rel="noreferrer"
                         >
-                          📎{" "}
+                          <Paperclip size={14} aria-hidden="true" />{" "}
                           {message.attachment?.split("/").pop() ||
                             "Open attachment"}
                         </a>
@@ -495,7 +496,7 @@ function ProjectChat() {
               >
                 {file && (
                   <div className="project-chat-file-preview">
-                    <span>📎 {file.name}</span>
+                    <span><Paperclip size={14} aria-hidden="true" /> {file.name}</span>
 
                     <button
                       type="button"

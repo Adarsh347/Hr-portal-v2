@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FileText, ListChecks, MessageSquare, Paperclip, Tag, Timer, Trash2 } from "lucide-react";
 import api from "../services/api";
 
 function Projects() {
@@ -3091,7 +3092,7 @@ function Projects() {
                                                             className="task-label"
                                                             key={label.id}
                                                           >
-                                                            🏷️ {label.name}
+                                                            <Tag size={12} aria-hidden="true" /> {label.name}
 
                                                             {assignment && (
                                                               <button
@@ -3225,7 +3226,7 @@ function Projects() {
                                                 <div className="task-time-tracking">
                                                   <div className="task-time-header">
                                                     <div>
-                                                      <h6>⏱️ Time Tracking</h6>
+                                                      <h6><Timer size={14} aria-hidden="true" /> Time Tracking</h6>
                                                       <span>
                                                         {getTaskTotalHours(task.id).toFixed(2)} hours logged
                                                       </span>
@@ -3385,7 +3386,7 @@ function Projects() {
                                                 <div className="task-checklist">
                                                   <div className="task-checklist-header">
                                                     <div>
-                                                      <h6>☑️ Checklist</h6>
+                                                      <h6><ListChecks size={14} aria-hidden="true" /> Checklist</h6>
                                                       <span>
                                                         {
                                                           getTaskChecklistItems(task.id).filter(
@@ -3474,8 +3475,9 @@ function Projects() {
                                                               handleDeleteChecklistItem(item.id)
                                                             }
                                                             title="Delete checklist item"
+                                                            aria-label="Delete checklist item"
                                                           >
-                                                            🗑️
+                                                            <Trash2 size={14} aria-hidden="true" />
                                                           </button>
                                                         </div>
                                                       ))}
@@ -3489,7 +3491,7 @@ function Projects() {
                                                 <div className="task-comments">
                                                   <div className="task-comments-header">
                                                     <div>
-                                                      <h6>💬 Comments</h6>
+                                                      <h6><MessageSquare size={14} aria-hidden="true" /> Comments</h6>
                                                       <span>
                                                         {getTaskComments(task.id).length} comment
                                                         {getTaskComments(task.id).length !== 1 ? "s" : ""}
@@ -3648,7 +3650,7 @@ function Projects() {
                                                   <div className="task-attachments">
                                                     <div className="task-attachments-header">
                                                       <div>
-                                                        <h6>📎 Attachments</h6>
+                                                        <h6><Paperclip size={14} aria-hidden="true" /> Attachments</h6>
                                                         <span>
                                                           {getTaskAttachments(task.id).length} file
                                                           {getTaskAttachments(task.id).length !== 1 ? "s" : ""}
@@ -3715,7 +3717,7 @@ function Projects() {
                                                           >
                                                             <div className="attachment-item-main">
                                                               <div className="attachment-file-icon">
-                                                                📄
+                                                                <FileText size={16} aria-hidden="true" />
                                                               </div>
                                                         
                                                               <div className="attachment-file-info">

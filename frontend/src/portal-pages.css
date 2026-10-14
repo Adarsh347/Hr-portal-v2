@@ -1,0 +1,519 @@
+.page-content > [class*="-page"] {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  color: var(--color-ink);
+}
+
+.client-page-content > [class*="-page"] {
+  padding: var(--space-page);
+}
+
+.page-content [class$="-card"],
+.page-content [class$="-panel"] {
+  border-color: var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.page-content [class$="-header"] h1,
+.page-content [class$="-header"] h2 {
+  color: var(--color-ink);
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.page-content [class$="-header"] p,
+.page-content [class$="-muted"],
+.page-content [class*="-description"] {
+  color: var(--color-muted);
+}
+
+.page-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.page-content select,
+.page-content textarea {
+  border-color: var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.page-content input:focus,
+.page-content select:focus,
+.page-content textarea:focus {
+  border-color: var(--color-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(52, 114, 100, 0.12);
+}
+
+.page-content table {
+  border-color: var(--color-border);
+}
+
+.page-content table th {
+  background: #f8f9f7;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.page-content table td {
+  color: var(--color-ink);
+}
+
+.page-content table th,
+.page-content table td {
+  border-color: var(--color-border);
+}
+
+.page-content a:not([class*="button"]):not([class*="btn"]) {
+  color: var(--color-accent);
+}
+
+.page-content .request-text-button,
+.page-content [class*="-text-link"] {
+  color: var(--color-accent);
+}
+
+.page-content [class*="-primary-button"],
+.page-content [class*="-primary-btn"],
+.page-content [class*="-submit-button"],
+.page-content [class*="-generate-button"],
+.page-content [class*="-add-item-button"] {
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.page-content [class*="-primary-button"]:hover,
+.page-content [class*="-primary-btn"]:hover,
+.page-content [class*="-submit-button"]:hover,
+.page-content [class*="-generate-button"]:hover,
+.page-content [class*="-add-item-button"]:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+.page-content [class*="-secondary-button"],
+.page-content [class*="-secondary-btn"],
+.page-content [class*="-cancel-button"],
+.page-content [class*="-refresh"] {
+  border-color: var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.page-content [class*="-secondary-button"]:hover,
+.page-content [class*="-secondary-btn"]:hover,
+.page-content [class*="-cancel-button"]:hover,
+.page-content [class*="-refresh"]:hover {
+  background: var(--color-canvas);
+}
+
+.page-content [class*="-status"],
+.page-content [class*="-badge"] {
+  max-width: 100%;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+
+.page-content [class*="-status"],
+.page-content [class*="-badge"],
+.page-content [class*="status-"] {
+  border-color: var(--color-border);
+}
+
+.page-content [class*="status-active"],
+.page-content [class*="status-completed"],
+.page-content [class*="status-accepted"] {
+  background: #edf4ef;
+  color: #38634c;
+}
+
+.page-content [class*="status-sent"],
+.page-content [class*="status-progress"],
+.page-content [class*="status-in_review"],
+.page-content [class*="status-approved"],
+.page-content [class*="status-paid"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.page-content [class*="status-pending"] {
+  background: #f7f3e9;
+  color: #75633d;
+}
+
+.page-content [class*="status-expired"],
+.page-content [class*="status-declined"],
+.page-content [class*="status-rejected"],
+.page-content [class*="status-terminated"] {
+  background: #f8efed;
+  color: #8b4b43;
+}
+
+.page-content [class*="-error"],
+.page-content [class*="-alert-error"] {
+  border-color: #f1d7d4;
+  border-radius: var(--radius-control);
+  background: #fff6f5;
+  color: #9e3931;
+}
+
+.page-content [class*="-success"]:not([class*="status-"]) {
+  border-color: #d3e6dc;
+  border-radius: var(--radius-control);
+  background: #f0f7f3;
+  color: #285d52;
+}
+
+.project-chat-workspace {
+  border-color: var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.project-chat-list {
+  border-color: var(--color-border);
+  background: #fafbf9;
+}
+
+.project-chat-conversation.active {
+  background: var(--color-accent-soft);
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+
+.project-chat-list-header span,
+.project-chat-avatar {
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.page-content .primary-btn,
+.page-content .client-estimate-cta,
+.page-content .proposal-save-button,
+.page-content .estimate-invoice-link,
+.page-content .client-chat-client-picker > button,
+.page-content .client-chat-participant-actions button:not(.client-chat-participant-cancel),
+.page-content .request-action-button:not(.request-action-reject),
+.page-content .generate-button,
+.page-content .project-chat-send,
+.page-content .client-chat-new-form > button,
+.page-content .client-chat-composer-footer > button {
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.page-content .primary-btn:hover,
+.page-content .client-estimate-cta:hover,
+.page-content .proposal-save-button:hover,
+.page-content .estimate-invoice-link:hover,
+.page-content .client-chat-client-picker > button:hover:not(:disabled),
+.page-content .client-chat-participant-actions button:not(.client-chat-participant-cancel):hover,
+.page-content .request-action-button:not(.request-action-reject):hover,
+.page-content .generate-button:hover,
+.page-content .project-chat-send:hover,
+.page-content .client-chat-new-form > button:hover,
+.page-content .client-chat-composer-footer > button:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+.page-content .request-action-reject,
+.page-content .danger-button,
+.page-content .delete-button,
+.page-content .remove-button,
+.page-content .remove-item {
+  border-color: #ead5d1;
+  border-radius: var(--radius-control);
+  background: #f8efed;
+  color: #8b4b43;
+}
+
+.page-content .toggle-button,
+.page-content .edit-btn,
+.page-content .proposal-cancel-button,
+.page-content .view-projects-btn {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.page-content .estimate-invoice-link {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.page-content .view-projects-btn {
+  border: 0;
+  color: var(--color-accent);
+}
+
+.client-chat-page {
+  color: var(--color-ink);
+}
+
+.client-chat-heading h1 {
+  color: var(--color-ink);
+  font-size: 23px;
+  font-weight: 650;
+}
+
+.client-chat-eyebrow,
+.client-chat-heading p,
+.client-chat-sidebar-top span,
+.client-chat-new-form label,
+.client-chat-thread-person p,
+.client-chat-preview,
+.client-chat-message-time,
+.client-chat-compose > small {
+  color: var(--color-muted);
+}
+
+.client-chat-heading-status {
+  border-color: var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-muted);
+}
+
+.client-chat-status-dot,
+.client-chat-presence-indicator.online {
+  background: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.client-chat-workspace {
+  border-color: var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.client-chat-sidebar,
+.client-chat-thread-header,
+.client-chat-new-form,
+.client-chat-conversation,
+.client-chat-participant-panel {
+  border-color: var(--color-border);
+}
+
+.client-chat-sidebar,
+.client-chat-main {
+  background: var(--color-surface);
+}
+
+.client-chat-conversation:hover {
+  background: #f8f9f7;
+}
+
+.client-chat-conversation.active {
+  background: var(--color-accent-soft);
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+
+.client-chat-avatar {
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.client-chat-unread {
+  border-radius: 5px;
+  background: var(--color-accent);
+}
+
+.client-chat-new-form input:focus,
+.client-chat-new-form select:focus,
+.client-chat-composer textarea:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(52, 114, 100, 0.12);
+}
+
+.client-chat-messages {
+  background: #f8f9f7;
+}
+
+.client-chat-message,
+.client-chat-participant-panel {
+  border-color: var(--color-border);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+
+.client-chat-message-row.mine .client-chat-message {
+  border-color: #d4e4dc;
+  background: #edf4ef;
+  color: var(--color-ink);
+}
+
+.client-chat-message-author,
+.client-chat-welcome-icon,
+.client-chat-empty-icon {
+  color: var(--color-accent);
+}
+
+.client-chat-attach-button,
+.client-chat-participant-cancel {
+  border-color: var(--color-border-strong);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+}
+
+.project-chat-message.mine {
+  border-color: #d4e4dc;
+  background: #edf4ef;
+}
+
+.project-chat-message-meta strong,
+.project-chat-message-body {
+  color: var(--color-ink);
+}
+
+.project-chat-attachment,
+.project-chat-file-preview button {
+  color: var(--color-accent);
+}
+
+.icon-heading,
+.task-checklist-header h6,
+.task-time-header h6,
+.task-comments-header h6,
+.task-attachments-header h6 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.feedback-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.login-page {
+  background: var(--color-canvas);
+  padding: 20px;
+}
+
+.login-card {
+  max-width: 390px;
+  padding: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: 0 12px 34px rgba(32, 41, 36, 0.06);
+}
+
+.login-header {
+  margin-bottom: 26px;
+  text-align: left;
+}
+
+.login-header h1 {
+  color: var(--color-ink);
+  font-size: 24px;
+  font-weight: 650;
+}
+
+.login-header p {
+  margin-top: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.login-card label {
+  margin-top: 6px;
+  color: var(--color-ink);
+  font-size: 12px;
+}
+
+.login-card input {
+  min-height: 40px;
+  padding: 9px 11px;
+  border-color: var(--color-border-strong);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
+.login-card input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(52, 114, 100, 0.12);
+}
+
+.login-card button {
+  min-height: 40px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  font-size: 13px;
+}
+
+.login-card button:hover {
+  background: var(--color-accent-hover);
+}
+
+.login-error {
+  border: 1px solid #f1d7d4;
+  border-radius: var(--radius-control);
+  background: #fff6f5;
+  color: #9e3931;
+  font-size: 12px;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-content > [class*="-page"] {
+    padding: 0;
+  }
+
+  .client-page-content {
+    padding: 0;
+  }
+
+  .client-page-content > [class*="-page"] {
+    padding: var(--space-page);
+  }
+
+  .page-content [class$="-header"] {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .page-content [class$="-header"] > button,
+  .page-content [class$="-header"] > a[class*="button"],
+  .page-content [class$="-header"] > a[class*="btn"] {
+    max-width: 100%;
+  }
+
+  .page-content [class*="-form-grid"],
+  .page-content [class*="-details-grid"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-content [class*="-actions"] {
+    flex-wrap: wrap;
+  }
+}

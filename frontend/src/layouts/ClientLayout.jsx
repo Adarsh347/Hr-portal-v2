@@ -222,7 +222,9 @@ function ClientLayout() {
           </div>
         </header>
 
-        <Outlet />
+          <section className="page-content client-page-content">
+            <Outlet />
+          </section>
       </main>
     </div>
   );

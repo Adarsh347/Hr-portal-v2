@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Pencil, Save } from "lucide-react";
 import api from "../services/api";
 
 function AttendanceManagement() {
@@ -425,7 +426,7 @@ function AttendanceManagement() {
                           className="secondary-button"
                           onClick={() => handleEdit(record)}
                         >
-                          ✏️ Edit
+                          <Pencil size={14} aria-hidden="true" /> Edit
                         </button>
                       </td>
                     </tr>
@@ -535,8 +536,8 @@ function AttendanceManagement() {
               {saving
                 ? "Saving..."
                 : editingRecord
-                ? "💾 Save Changes"
-                : "💾 Save Attendance"}
+                ? <><Save size={14} aria-hidden="true" /> Save Changes</>
+                : <><Save size={14} aria-hidden="true" /> Save Attendance</>}
             </button>
 
             {editingRecord && (

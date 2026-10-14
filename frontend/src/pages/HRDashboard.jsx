@@ -1,5 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  BarChart3,
+  Cake,
+  CalendarDays,
+  Clock,
+  Leaf,
+  PartyPopper,
+  Trophy,
+  Umbrella,
+  Users,
+  Wallet,
+  ArrowRight,
+} from "lucide-react";
 import api from "../services/api";
 import "./HRDashboard.css";
 
@@ -86,14 +99,14 @@ function HRDashboard() {
 
       <section className="hr-stat-grid">
         <article className="hr-stat-card">
-          <span className="hr-stat-icon">👥</span>
+          <span className="hr-stat-icon"><Users size={19} aria-hidden="true" /></span>
           <span className="hr-stat-label">Total employees</span>
           <strong>{employees.total ?? 0}</strong>
           <small>{employees.active ?? 0} active employees</small>
         </article>
 
         <article className="hr-stat-card">
-          <span className="hr-stat-icon">🕒</span>
+          <span className="hr-stat-icon"><Clock size={19} aria-hidden="true" /></span>
           <span className="hr-stat-label">Attendance today</span>
           <strong>{attendanceRate}%</strong>
           <small>
@@ -102,14 +115,14 @@ function HRDashboard() {
         </article>
 
         <article className="hr-stat-card">
-          <span className="hr-stat-icon">🌴</span>
+          <span className="hr-stat-icon"><Umbrella size={19} aria-hidden="true" /></span>
           <span className="hr-stat-label">Pending leave requests</span>
           <strong>{data?.pending_leave_requests ?? 0}</strong>
           <Link to="/leave">Review leave requests →</Link>
         </article>
 
         <article className="hr-stat-card">
-          <span className="hr-stat-icon">💰</span>
+          <span className="hr-stat-icon"><Wallet size={19} aria-hidden="true" /></span>
           <span className="hr-stat-label">Payroll this month</span>
           <strong className="hr-stat-money">
             {money(payroll.net_total)}
@@ -130,7 +143,7 @@ function HRDashboard() {
 
           {events.length === 0 ? (
             <div className="hr-empty">
-              <span>🎉</span>
+              <span><PartyPopper size={24} aria-hidden="true" /></span>
               <p>No birthdays or work anniversaries in the next 30 days.</p>
             </div>
           ) : (
@@ -141,7 +154,9 @@ function HRDashboard() {
                   key={`${event.type}-${event.employee_id}-${event.date}`}
                 >
                   <div className="hr-event-icon">
-                    {event.type === "BIRTHDAY" ? "🎂" : "🏆"}
+                    {event.type === "BIRTHDAY"
+                      ? <Cake size={19} aria-hidden="true" />
+                      : <Trophy size={19} aria-hidden="true" />}
                   </div>
                   <div className="hr-event-details">
                     <strong>{event.employee_name}</strong>
@@ -179,39 +194,39 @@ function HRDashboard() {
 
           <div className="hr-quick-links">
             <Link to="/employees" className="hr-quick-link">
-              <span>👥</span>
+              <span><Users size={18} aria-hidden="true" /></span>
               <div>
                 <strong>Employees</strong>
                 <small>Profiles and employment details</small>
               </div>
-              <span className="hr-link-arrow">→</span>
+              <span className="hr-link-arrow"><ArrowRight size={16} aria-hidden="true" /></span>
             </Link>
 
             <Link to="/attendance-management" className="hr-quick-link">
-              <span>🗓️</span>
+              <span><CalendarDays size={18} aria-hidden="true" /></span>
               <div>
                 <strong>Attendance management</strong>
                 <small>Review daily attendance</small>
               </div>
-              <span className="hr-link-arrow">→</span>
+              <span className="hr-link-arrow"><ArrowRight size={16} aria-hidden="true" /></span>
             </Link>
 
             <Link to="/leave" className="hr-quick-link">
-              <span>🌿</span>
+              <span><Leaf size={18} aria-hidden="true" /></span>
               <div>
                 <strong>Leave management</strong>
                 <small>Review leave requests</small>
               </div>
-              <span className="hr-link-arrow">→</span>
+              <span className="hr-link-arrow"><ArrowRight size={16} aria-hidden="true" /></span>
             </Link>
 
             <Link to="/reports" className="hr-quick-link">
-              <span>📈</span>
+              <span><BarChart3 size={18} aria-hidden="true" /></span>
               <div>
                 <strong>Reports</strong>
                 <small>Workforce and payroll insights</small>
               </div>
-              <span className="hr-link-arrow">→</span>
+              <span className="hr-link-arrow"><ArrowRight size={16} aria-hidden="true" /></span>
             </Link>
           </div>
         </article>

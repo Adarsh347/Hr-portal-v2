@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Pencil } from "lucide-react";
 import api from "../services/api";
 
 function EmployeeDetails() {
@@ -80,7 +81,7 @@ function EmployeeDetails() {
           className="primary-button"
           onClick={() => navigate(`/employees/${employee.id}/edit`)}
         >
-          ✏️ Edit Employee
+          <Pencil size={14} aria-hidden="true" /> Edit Employee
         </button>
       </div>
 

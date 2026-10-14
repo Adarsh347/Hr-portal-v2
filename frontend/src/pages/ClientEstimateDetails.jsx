@@ -141,8 +141,8 @@ function ClientEstimateDetails() {
             style={{
               padding: "7px 14px",
               borderRadius: "20px",
-              background: "#eef6ff",
-              color: "#2563eb",
+              background: "var(--color-accent-soft)",
+              color: "var(--color-accent)",
               fontWeight: "600",
             }}
           >
@@ -153,7 +153,7 @@ function ClientEstimateDetails() {
         {actionMessage && (
           <p
             role={actionError ? "alert" : "status"}
-            style={{ color: actionError ? "crimson" : "#2563eb", marginTop: "16px" }}
+            style={{ color: actionError ? "crimson" : "var(--color-accent)", marginTop: "16px" }}
           >
             {actionMessage}
           </p>

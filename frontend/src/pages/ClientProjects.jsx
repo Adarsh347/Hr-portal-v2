@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { FolderKanban } from "lucide-react";
 import api from "../services/api";
 
 function ClientProjects() {
@@ -56,7 +57,7 @@ function ClientProjects() {
             textAlign: "center",
           }}
         >
-          <div style={{ fontSize: "40px" }}>📁</div>
+          <FolderKanban size={26} strokeWidth={1.6} aria-hidden="true" />
 
           <h2>No projects yet</h2>
 

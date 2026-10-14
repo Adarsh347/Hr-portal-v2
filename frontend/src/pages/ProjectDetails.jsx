@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { Timer } from "lucide-react";
 import api from "../services/api";
 import "./ProjectDetails.css";
 
@@ -1055,7 +1056,7 @@ function ProjectDetails() {
           <div>
 
             <h2>
-              ⏱️ Time Tracking
+              <Timer size={17} aria-hidden="true" /> Time Tracking
             </h2>
 
             <p className="time-total">

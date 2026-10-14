@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { FileText } from "lucide-react";
 import api from "../services/api";
 import "./ClientEstimateRequests.css";
 
@@ -63,7 +64,7 @@ function ClientEstimates() {
             textAlign: "center",
           }}
         >
-          <div style={{ fontSize: "40px" }}>🧾</div>
+          <FileText size={26} strokeWidth={1.6} aria-hidden="true" />
 
           <h2>No estimates yet</h2>
 
@@ -105,8 +106,8 @@ function ClientEstimates() {
                   style={{
                     padding: "5px 10px",
                     borderRadius: "20px",
-                    background: "#eef6ff",
-                    color: "#2563eb",
+                    background: "var(--color-accent-soft)",
+                    color: "var(--color-accent)",
                     fontSize: "13px",
                     fontWeight: "600",
                   }}

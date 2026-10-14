@@ -447,3 +447,204 @@
     justify-content: flex-start;
   }
 }
+
+.project-details-page {
+  max-width: none;
+  padding: 0;
+  color: var(--color-ink);
+}
+
+.back-btn {
+  color: var(--color-accent);
+}
+
+.project-hero,
+.project-info-card,
+.project-section {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.project-hero {
+  padding: 22px;
+  gap: 22px;
+}
+
+.project-hero h1 {
+  color: var(--color-ink);
+  font-size: 25px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.project-hero p,
+.project-code,
+.project-info-card span,
+.overview-content,
+.empty-module {
+  color: var(--color-muted);
+}
+
+.project-hero-status {
+  min-width: 210px;
+  max-width: 100%;
+}
+
+.project-status {
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: #f5f7f4;
+  color: var(--color-muted);
+  font-size: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.project-info-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.project-info-card {
+  min-width: 0;
+  padding: 15px;
+}
+
+.project-info-card strong {
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.project-section {
+  margin-top: 14px;
+  padding: 19px;
+}
+
+.section-header h2 {
+  margin-bottom: 15px;
+  color: var(--color-ink);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.milestone-item,
+.task-item,
+.time-entry-item {
+  min-width: 0;
+  border-color: var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.milestone-item,
+.time-entry-item {
+  flex-wrap: wrap;
+}
+
+.milestone-item > div:first-child,
+.task-main,
+.time-entry-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.milestone-meta {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.milestone-meta span,
+.task-meta span,
+.time-entry-meta span,
+.time-entry-meta strong {
+  max-width: 100%;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+
+.task-status,
+.task-priority,
+.time-entry-meta strong {
+  background: var(--color-accent-soft) !important;
+  color: var(--color-accent-hover) !important;
+}
+
+.task-form {
+  border-color: var(--color-border);
+  border-radius: var(--radius-panel);
+  background: #f8f9f7;
+}
+
+.form-field label {
+  color: var(--color-ink);
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  min-height: 38px;
+  border-color: var(--color-border-strong);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+}
+
+.add-task-btn,
+.save-task-btn {
+  min-height: 36px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-control);
+  padding: 8px 13px;
+  background: var(--color-accent);
+}
+
+.add-task-btn:hover,
+.save-task-btn:hover {
+  background: var(--color-accent-hover);
+}
+
+@media (max-width: 900px) {
+  .project-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .project-hero {
+    padding: 17px;
+  }
+
+  .project-hero-status {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .project-info-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .project-section {
+    padding: 15px;
+  }
+
+  .task-section-header {
+    flex-wrap: wrap;
+  }
+
+  .task-section-header > button {
+    width: 100%;
+  }
+
+  .milestone-item,
+  .task-item,
+  .time-entry-item {
+    padding: 14px;
+  }
+
+  .task-meta,
+  .time-entry-meta {
+    justify-content: flex-start;
+  }
+}

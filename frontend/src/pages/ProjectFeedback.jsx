@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Star } from "lucide-react";
 import api from "../services/api";
 
 function ProjectFeedback() {
@@ -92,7 +93,9 @@ function ProjectFeedback() {
               marginTop: "4px",
             }}
           >
-            ⭐ {averageRating}
+            <span className="feedback-rating">
+              <Star size={16} fill="currentColor" aria-hidden="true" /> {averageRating}
+            </span>
           </div>
         </div>
       </div>
@@ -207,10 +210,14 @@ function ProjectFeedback() {
 
                   <p>
                     <strong>Rating:</strong>{" "}
-                    {"⭐".repeat(item.rating || 0)}
-                    {item.rating
-                      ? ` (${item.rating}/5)`
-                      : " Not rated"}
+                    {item.rating ? (
+                      <span className="feedback-rating" aria-label={`Rating ${item.rating} out of 5`}>
+                        <Star size={14} fill="currentColor" aria-hidden="true" />
+                        {item.rating}/5
+                      </span>
+                    ) : (
+                      "Not rated"
+                    )}
                   </p>
                 </div>
 

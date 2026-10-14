@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Clock, Umbrella, Wallet, UserRound } from "lucide-react";
 import api from "../services/api";
 
 function Dashboard() {
@@ -49,7 +50,7 @@ function Dashboard() {
 
       <div className="stats-grid">
         <div className="stat-card">
-          <span className="stat-icon">🕐</span>
+          <span className="stat-icon"><Clock size={18} aria-hidden="true" /></span>
           <div>
             <p>Today's Attendance</p>
             <h3>
@@ -59,7 +60,7 @@ function Dashboard() {
         </div>
 
         <div className="stat-card">
-          <span className="stat-icon">🌴</span>
+          <span className="stat-icon"><Umbrella size={18} aria-hidden="true" /></span>
           <div>
             <p>Leave Requests</p>
             <h3>{dashboard?.recent_leave_requests?.length || 0}</h3>
@@ -67,7 +68,7 @@ function Dashboard() {
         </div>
 
         <div className="stat-card">
-          <span className="stat-icon">💰</span>
+          <span className="stat-icon"><Wallet size={18} aria-hidden="true" /></span>
           <div>
             <p>Latest Net Salary</p>
             <h3>
@@ -77,7 +78,7 @@ function Dashboard() {
         </div>
 
         <div className="stat-card">
-          <span className="stat-icon">👤</span>
+          <span className="stat-icon"><UserRound size={18} aria-hidden="true" /></span>
           <div>
             <p>Employment Status</p>
             <h3>{employee?.employment_status || "-"}</h3>
