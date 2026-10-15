@@ -15,7 +15,10 @@ from projects.models import (
     ProjectFeedback,
     RecurringTask,
     Task,
+    TaskAttachment,
     TaskChecklistItem,
+    TaskComment,
+    TaskCommentMention,
     TaskLabel,
     TaskLabelAssignment,
     TaskTimeEntry,
@@ -40,6 +43,7 @@ class TaskWorkflowAPITests(TestCase):
             name="Task Workflow Project",
             code="TASK-WORKFLOW",
         )
+        self.project.members.add(self.assignee)
         self.milestone = Milestone.objects.create(
             project=self.project,
             name="Milestone One",
@@ -269,6 +273,7 @@ class TaskTimeEntryWorkflowAPITests(TestCase):
             title="Implement time tracking",
             created_by=self.manager,
         )
+        self.project.members.add(self.employee)
         self.api_client = APIClient()
         self.api_client.force_authenticate(user=self.employee)
 
@@ -349,7 +354,7 @@ class TaskTimeEntryWorkflowAPITests(TestCase):
             {"hours": "9.00"},
             format="json",
         )
-        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(denied.status_code, 404)
 
         self.api_client.force_authenticate(user=self.manager)
         allowed = self.api_client.patch(
@@ -589,6 +594,314 @@ class ClientProjectFeedbackWorkflowAPITests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 403)
+
+
+class ProjectAccessControlAPITests(TestCase):
+    def setUp(self):
+        self.manager = User.objects.create_user(
+            username="access_manager",
+            email="access-manager@example.test",
+            password="test-password",
+            role=User.Role.MANAGER,
+        )
+        self.hr_admin = User.objects.create_user(
+            username="access_hr",
+            email="access-hr@example.test",
+            password="test-password",
+            role=User.Role.HR_ADMIN,
+        )
+        self.employee = User.objects.create_user(
+            username="access_employee",
+            email="access-employee@example.test",
+            password="test-password",
+            role=User.Role.EMPLOYEE,
+        )
+        self.other_employee = User.objects.create_user(
+            username="other_access_employee",
+            email="other-access-employee@example.test",
+            password="test-password",
+            role=User.Role.EMPLOYEE,
+        )
+        self.client_user = User.objects.create_user(
+            username="access_client",
+            email="access-client@example.test",
+            password="test-password",
+            role=User.Role.CLIENT,
+        )
+        self.client_profile = Client.objects.create(
+            user=self.client_user,
+            name="Access Client",
+            company="Access Company",
+            email="client-contact@example.test",
+            phone="555-0100",
+            address="10 Example Street",
+        )
+        self.project = Project.objects.create(
+            name="Employee Project",
+            code="EMPLOYEE-PROJECT",
+            client=self.client_profile,
+            budget="2500.00",
+        )
+        self.project.members.add(self.employee)
+        self.other_project = Project.objects.create(
+            name="Other Project",
+            code="OTHER-PROJECT",
+            budget="9000.00",
+        )
+        self.task = Task.objects.create(
+            project=self.project,
+            title="Assigned task",
+            assigned_to=self.employee,
+            created_by=self.manager,
+        )
+        self.other_task = Task.objects.create(
+            project=self.other_project,
+            title="Foreign task",
+            assigned_to=self.other_employee,
+            created_by=self.manager,
+        )
+        self.api_client = APIClient()
+        self.api_client.force_authenticate(user=self.employee)
+
+    def test_employee_only_lists_authorized_projects_and_cannot_create(self):
+        response = self.api_client.get("/api/projects/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["id"] for item in response.data], [self.project.id])
+        self.assertIsNone(response.data[0]["client_details"]["email"])
+        self.assertIsNone(response.data[0]["client_details"]["phone"])
+        self.assertIsNone(response.data[0]["budget"])
+
+        denied = self.api_client.post(
+            "/api/projects/",
+            {"name": "Unauthorized", "code": "UNAUTHORIZED"},
+            format="json",
+        )
+        self.assertEqual(denied.status_code, 403)
+
+        self.api_client.force_authenticate(user=self.manager)
+        manager_response = self.api_client.get("/api/projects/")
+        self.assertEqual(manager_response.status_code, 200)
+        self.assertEqual(len(manager_response.data), 2)
+        create_response = self.api_client.post(
+            "/api/projects/",
+            {"name": "Manager Project", "code": "MANAGER-PROJECT"},
+            format="json",
+        )
+        self.assertEqual(create_response.status_code, 201)
+
+        self.api_client.force_authenticate(user=self.hr_admin)
+        hr_response = self.api_client.get("/api/projects/")
+        self.assertEqual(hr_response.status_code, 200)
+        self.assertEqual(len(hr_response.data), 3)
+
+    def test_employee_project_reads_and_writes_are_scoped(self):
+        self.assertEqual(
+            self.api_client.get(f"/api/projects/{self.other_project.id}/").status_code,
+            404,
+        )
+        self.assertEqual(
+            self.api_client.delete(f"/api/projects/{self.project.id}/").status_code,
+            403,
+        )
+        budget_update = self.api_client.patch(
+            f"/api/projects/{self.project.id}/",
+            {"budget": "1.00"},
+            format="json",
+        )
+        self.assertEqual(budget_update.status_code, 403)
+        self.project.refresh_from_db()
+        self.assertEqual(str(self.project.budget), "2500.00")
+
+        self.api_client.force_authenticate(user=self.manager)
+        manager_update = self.api_client.patch(
+            f"/api/projects/{self.project.id}/",
+            {"budget": "3000.00"},
+            format="json",
+        )
+        self.assertEqual(manager_update.status_code, 200)
+
+    def test_employee_task_access_is_scoped_and_assignment_controls_updates(self):
+        task_list = self.api_client.get("/api/projects/tasks/")
+        self.assertEqual(task_list.status_code, 200)
+        self.assertEqual([item["id"] for item in task_list.data], [self.task.id])
+        self.assertEqual(
+            self.api_client.get(f"/api/projects/tasks/{self.other_task.id}/").status_code,
+            404,
+        )
+
+        status_update = self.api_client.patch(
+            f"/api/projects/tasks/{self.task.id}/",
+            {"status": Task.Status.IN_PROGRESS},
+            format="json",
+        )
+        self.assertEqual(status_update.status_code, 200)
+        self.assertEqual(
+            self.api_client.delete(f"/api/projects/tasks/{self.task.id}/").status_code,
+            403,
+        )
+        self.assertEqual(
+            self.api_client.post(
+                "/api/projects/tasks/",
+                {"project": self.project.id, "title": "Unauthorized task"},
+                format="json",
+            ).status_code,
+            403,
+        )
+
+        reassignment = self.api_client.patch(
+            f"/api/projects/tasks/{self.task.id}/",
+            {"assigned_to": self.other_employee.id},
+            format="json",
+        )
+        self.assertEqual(reassignment.status_code, 403)
+
+        self.api_client.force_authenticate(user=self.other_employee)
+        self.assertEqual(
+            self.api_client.patch(
+                f"/api/projects/tasks/{self.task.id}/",
+                {"status": Task.Status.COMPLETED},
+                format="json",
+            ).status_code,
+            404,
+        )
+
+        self.api_client.force_authenticate(user=self.manager)
+        manager_update = self.api_client.patch(
+            f"/api/projects/tasks/{self.task.id}/",
+            {"assigned_to": self.manager.id},
+            format="json",
+        )
+        self.assertEqual(manager_update.status_code, 200)
+
+    def test_client_contacts_are_not_visible_to_employees(self):
+        self.assertEqual(
+            self.api_client.get("/api/projects/clients/").status_code,
+            403,
+        )
+        self.api_client.force_authenticate(user=self.manager)
+        manager_clients = self.api_client.get("/api/projects/clients/")
+        self.assertEqual(manager_clients.status_code, 200)
+        self.assertEqual(manager_clients.data[0]["email"], self.client_profile.email)
+
+        self.api_client.force_authenticate(user=self.client_user)
+        own_clients = self.api_client.get("/api/projects/clients/")
+        self.assertEqual(own_clients.status_code, 200)
+        self.assertEqual([item["id"] for item in own_clients.data], [self.client_profile.id])
+        self.assertEqual(self.api_client.get("/api/projects/tasks/").data, [])
+        own_projects = self.api_client.get("/api/projects/")
+        self.assertEqual([item["id"] for item in own_projects.data], [self.project.id])
+
+    def test_employee_cannot_access_related_tools_for_another_project(self):
+        foreign_milestone = Milestone.objects.create(
+            project=self.other_project,
+            name="Foreign milestone",
+        )
+        foreign_recurring_task = RecurringTask.objects.create(
+            project=self.other_project,
+            title="Foreign recurring task",
+            frequency=RecurringTask.Frequency.WEEKLY,
+            next_run=date(2026, 10, 16),
+        )
+        foreign_checklist = TaskChecklistItem.objects.create(
+            task=self.other_task,
+            title="Foreign checklist",
+        )
+        label = TaskLabel.objects.create(name="Access label")
+        foreign_assignment = TaskLabelAssignment.objects.create(
+            task=self.other_task,
+            label=label,
+        )
+        other_label = TaskLabel.objects.create(name="Other access label")
+        foreign_comment = TaskComment.objects.create(
+            task=self.other_task,
+            user=self.other_employee,
+            comment="Foreign comment",
+        )
+        foreign_mention = TaskCommentMention.objects.create(
+            comment=foreign_comment,
+            mentioned_user=self.employee,
+        )
+        foreign_attachment = TaskAttachment.objects.create(
+            task=self.other_task,
+            uploaded_by=self.other_employee,
+            file="task_attachments/foreign.txt",
+            original_name="foreign.txt",
+            file_size=1,
+        )
+
+        foreign_detail_urls = [
+            f"/api/projects/milestones/{foreign_milestone.id}/",
+            f"/api/projects/recurring-tasks/{foreign_recurring_task.id}/",
+            f"/api/projects/checklist/{foreign_checklist.id}/",
+            f"/api/projects/label-assignments/{foreign_assignment.id}/",
+            f"/api/projects/comment-mentions/{foreign_mention.id}/",
+        ]
+        for url in foreign_detail_urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.api_client.get(url).status_code, 404)
+
+        for url, params in (
+            ("/api/projects/milestones/", {"project": self.other_project.id}),
+            ("/api/projects/recurring-tasks/", {"project": self.other_project.id}),
+            ("/api/projects/comments/", {"task": self.other_task.id}),
+            ("/api/projects/attachments/", {"task": self.other_task.id}),
+            ("/api/projects/checklist/", {"task": self.other_task.id}),
+            ("/api/projects/label-assignments/", {"task": self.other_task.id}),
+            ("/api/projects/comment-mentions/", {"comment": foreign_comment.id}),
+        ):
+            with self.subTest(url=url):
+                response = self.api_client.get(url, params)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.data, [])
+
+        denied_creates = [
+            (
+                "/api/projects/milestones/",
+                {"project": self.other_project.id, "name": "Unauthorized milestone"},
+            ),
+            (
+                "/api/projects/recurring-tasks/",
+                {
+                    "project": self.other_project.id,
+                    "title": "Unauthorized recurring task",
+                    "frequency": RecurringTask.Frequency.WEEKLY,
+                    "next_run": "2026-10-16",
+                },
+            ),
+            (
+                "/api/projects/tasks/",
+                {"project": self.other_project.id, "title": "Unauthorized task"},
+            ),
+            (
+                "/api/projects/comments/",
+                {"task": self.other_task.id, "comment": "Unauthorized comment"},
+            ),
+            (
+                "/api/projects/checklist/",
+                {"task": self.other_task.id, "title": "Unauthorized checklist"},
+            ),
+            (
+                "/api/projects/label-assignments/",
+                {"task": self.other_task.id, "label": other_label.id},
+            ),
+            (
+                "/api/projects/comment-mentions/",
+                {"comment": foreign_comment.id, "mentioned_user": self.manager.id},
+            ),
+        ]
+        for url, payload in denied_creates:
+            with self.subTest(url=url):
+                response = self.api_client.post(url, payload, format="json")
+                self.assertEqual(response.status_code, 403)
+
+        self.assertEqual(
+            self.api_client.post(
+                "/api/projects/clients/",
+                {"name": "Unauthorized client"},
+                format="json",
+            ).status_code,
+            403,
+        )
 
 
 class ProjectProgressAndRecurringTaskTests(TestCase):

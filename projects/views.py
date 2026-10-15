@@ -11,6 +11,14 @@ from rest_framework.response import Response
 from .models import ProjectFeedback
 from .serializers import ProjectFeedbackSerializer
 from project_chat.services import sync_project_chat_members
+from .access import (
+    CLIENT_CONTACT_ROLES,
+    accessible_projects,
+    can_access_project,
+    can_manage_project,
+    is_project_admin,
+    scope_to_accessible_projects,
+)
 
 
 
@@ -48,13 +56,68 @@ from .serializers import (
 
 
 
+class ProjectScopedQuerysetMixin:
+    project_lookup = "project"
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return scope_to_accessible_projects(
+            queryset,
+            self.request.user,
+            self.project_lookup,
+        )
+
+    def require_project_access(self, project):
+        if not can_access_project(self.request.user, project):
+            raise PermissionDenied("You do not have access to this project.")
+
+    def require_project_manager(self, project):
+        self.require_project_access(project)
+        if not can_manage_project(self.request.user, project):
+            raise PermissionDenied("Only project managers can manage this project.")
+
+    def require_project_contributor(self, project):
+        self.require_project_access(project)
+        if self.request.user.role == "CLIENT":
+            raise PermissionDenied("Only project team members can change project work.")
+
+
+def validate_project_team(project_manager=None, members=()):
+    team = [project_manager, *members]
+    if any(user and user.role == "CLIENT" for user in team):
+        raise serializers.ValidationError(
+            "Client accounts cannot be assigned to project teams."
+        )
+
+
+def validate_project_assignee(assignee, project):
+    if assignee and (
+        assignee.role == "CLIENT"
+        or not can_access_project(assignee, project)
+    ):
+        raise serializers.ValidationError({
+            "assigned_to": "The assignee must be an internal member of this project."
+        })
+
+
 class ProjectListCreateView(generics.ListCreateAPIView):
     queryset = Project.objects.all().prefetch_related("members")
     serializer_class = ProjectSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def get_queryset(self):
+        return accessible_projects(self.request.user).prefetch_related("members")
+
     @transaction.atomic
     def perform_create(self, serializer):
+        if not is_project_admin(self.request.user):
+            raise PermissionDenied("Only project administrators can create projects.")
+
+        validate_project_team(
+            serializer.validated_data.get("project_manager"),
+            serializer.validated_data.get("members", ()),
+        )
+
         project = serializer.save()
 
         sync_project_chat_members(
@@ -70,8 +133,30 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = ProjectSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def get_queryset(self):
+        return accessible_projects(self.request.user).prefetch_related("members")
+
     @transaction.atomic
     def perform_update(self, serializer):
+        project = self.get_object()
+        if self.request.user.role == "CLIENT":
+            raise PermissionDenied("Clients cannot update projects.")
+
+        protected_fields = {"budget", "project_manager", "members", "client", "code"}
+        if (
+            not can_manage_project(self.request.user, project)
+            and protected_fields.intersection(self.request.data)
+        ):
+            raise PermissionDenied(
+                "Only project managers can change project administration fields."
+            )
+
+        if {"project_manager", "members"}.intersection(serializer.validated_data):
+            validate_project_team(
+                serializer.validated_data.get("project_manager", project.project_manager),
+                serializer.validated_data.get("members", project.members.all()),
+            )
+
         project = serializer.save()
 
         sync_project_chat_members(
@@ -79,8 +164,14 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
             include_creator=False,
         )
 
+    def perform_destroy(self, instance):
+        if not can_manage_project(self.request.user, instance):
+            raise PermissionDenied("Only project managers can delete projects.")
+        instance.delete()
+
 
 class TaskDetailView(
+    ProjectScopedQuerysetMixin,
     generics.RetrieveUpdateDestroyAPIView
 ):
     queryset = Task.objects.all()
@@ -89,6 +180,33 @@ class TaskDetailView(
 
     def perform_update(self, serializer):
         task_before_update = self.get_object()
+        user = self.request.user
+        can_manage = can_manage_project(user, task_before_update.project)
+
+        if not can_manage:
+            if task_before_update.assigned_to_id != user.id:
+                raise PermissionDenied("Only the assigned employee can update this task.")
+            if set(self.request.data) - {"status"}:
+                raise PermissionDenied(
+                    "Employees may only update the status of their assigned tasks."
+                )
+
+        new_project = serializer.validated_data.get(
+            "project",
+            task_before_update.project,
+        )
+        if new_project != task_before_update.project and not can_manage_project(
+            user,
+            new_project,
+        ):
+            raise PermissionDenied("Only project managers can move tasks between projects.")
+
+        assignee = serializer.validated_data.get(
+            "assigned_to",
+            task_before_update.assigned_to,
+        )
+        if {"assigned_to", "project"}.intersection(serializer.validated_data):
+            validate_project_assignee(assignee, new_project)
 
         old_assignee = task_before_update.assigned_to
         old_status = task_before_update.status
@@ -143,6 +261,8 @@ class TaskDetailView(
             )
 
     def perform_destroy(self, instance):
+        if not can_manage_project(self.request.user, instance.project):
+            raise PermissionDenied("Only project managers can delete tasks.")
         project = instance.project
         instance.delete()
         project.recalculate_progress()
@@ -154,10 +274,29 @@ class RecurringTaskListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
 
-class RecurringTaskDetailView(generics.RetrieveUpdateDestroyAPIView):
+class RecurringTaskDetailView(
+    ProjectScopedQuerysetMixin,
+    generics.RetrieveUpdateDestroyAPIView,
+):
     queryset = RecurringTask.objects.all()
     serializer_class = RecurringTaskSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def perform_update(self, serializer):
+        recurring_task = self.get_object()
+        project = serializer.validated_data.get("project", recurring_task.project)
+        self.require_project_manager(recurring_task.project)
+        self.require_project_manager(project)
+        if {"assigned_to", "project"}.intersection(serializer.validated_data):
+            validate_project_assignee(
+                serializer.validated_data.get("assigned_to", recurring_task.assigned_to),
+                project,
+            )
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self.require_project_manager(instance.project)
+        instance.delete()
 
 
 class TaskChecklistItemListCreateView(generics.ListCreateAPIView):
@@ -183,6 +322,16 @@ class TaskLabelDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = TaskLabelSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def perform_update(self, serializer):
+        if not is_project_admin(self.request.user):
+            raise PermissionDenied("Only project administrators can edit labels.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if not is_project_admin(self.request.user):
+            raise PermissionDenied("Only project administrators can delete labels.")
+        instance.delete()
+
 
 class TaskLabelAssignmentListCreateView(generics.ListCreateAPIView):
     queryset = TaskLabelAssignment.objects.all()
@@ -204,39 +353,47 @@ class ProjectTeamMemberListView(generics.ListAPIView):
     serializer_class = ProjectTeamMemberSerializer
     permission_classes = [permissions.IsAuthenticated]
 
-
-class MilestoneListCreateView(generics.ListCreateAPIView):
-    serializer_class = MilestoneSerializer
-    permission_classes = [permissions.IsAuthenticated]
-
-    def get_queryset(self):
-        project_id = self.request.query_params.get(
-            "project"
-        )
-
-        queryset = Milestone.objects.select_related(
-            "project"
-        )
-
-        if project_id:
-            queryset = queryset.filter(
-                project_id=project_id
-            )
-
-        return queryset
-
-    def perform_create(self, serializer):
-        serializer.save()
+    def list(self, request, *args, **kwargs):
+        if not is_project_admin(request.user):
+            raise PermissionDenied("Only project administrators can browse team members.")
+        return super().list(request, *args, **kwargs)
 
 
-class MilestoneDetailView(generics.RetrieveUpdateDestroyAPIView):
+class MilestoneListCreateView(ProjectScopedQuerysetMixin, generics.ListCreateAPIView):
     queryset = Milestone.objects.select_related("project")
     serializer_class = MilestoneSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        project_id = self.request.query_params.get("project")
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        self.require_project_manager(serializer.validated_data["project"])
+        serializer.save()
+
+class MilestoneDetailView(ProjectScopedQuerysetMixin, generics.RetrieveUpdateDestroyAPIView):
+    queryset = Milestone.objects.select_related("project")
+    serializer_class = MilestoneSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_update(self, serializer):
+        milestone = self.get_object()
+        project = serializer.validated_data.get("project", milestone.project)
+        self.require_project_manager(milestone.project)
+        self.require_project_manager(project)
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self.require_project_manager(instance.project)
+        instance.delete()
 
 
-class TaskListCreateView(generics.ListCreateAPIView):
+
+class TaskListCreateView(ProjectScopedQuerysetMixin, generics.ListCreateAPIView):
     serializer_class = TaskSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -266,9 +423,17 @@ class TaskListCreateView(generics.ListCreateAPIView):
                 milestone_id=milestone_id
             )
 
-        return queryset
+        return scope_to_accessible_projects(
+            queryset,
+            self.request.user,
+            "project",
+        )
 
     def perform_create(self, serializer):
+        project = serializer.validated_data["project"]
+        self.require_project_manager(project)
+        assignee = serializer.validated_data.get("assigned_to")
+        validate_project_assignee(assignee, project)
         task = serializer.save(
             created_by=self.request.user
         )
@@ -292,9 +457,15 @@ class TaskCloneView(generics.GenericAPIView):
     @transaction.atomic
     def post(self, request, *args, **kwargs):
         original = generics.get_object_or_404(
-            Task.objects.select_related("project", "milestone", "assigned_to"),
+            scope_to_accessible_projects(
+                Task.objects.select_related("project", "milestone", "assigned_to"),
+                request.user,
+                "project",
+            ),
             pk=kwargs["pk"],
         )
+        if not can_manage_project(request.user, original.project):
+            raise PermissionDenied("Only project managers can clone tasks.")
         cloned = Task.objects.create(
             project=original.project,
             milestone=original.milestone,
@@ -337,15 +508,17 @@ class TaskCloneView(generics.GenericAPIView):
 
 
 class RecurringTaskListCreateView(generics.ListCreateAPIView):
+    queryset = RecurringTask.objects.select_related("project", "assigned_to")
     serializer_class = RecurringTaskSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         project_id = self.request.query_params.get("project")
 
-        queryset = RecurringTask.objects.select_related(
+        queryset = scope_to_accessible_projects(
+            super().get_queryset(),
+            self.request.user,
             "project",
-            "assigned_to",
         )
 
         if project_id:
@@ -353,9 +526,19 @@ class RecurringTaskListCreateView(generics.ListCreateAPIView):
 
         return queryset
 
+    def perform_create(self, serializer):
+        project = serializer.validated_data["project"]
+        if not can_manage_project(self.request.user, project):
+            raise PermissionDenied("Only project managers can create recurring tasks.")
+        validate_project_assignee(
+            serializer.validated_data.get("assigned_to"),
+            project,
+        )
+        serializer.save()
 
 
-class TaskTimeEntryListCreateView(generics.ListCreateAPIView):
+
+class TaskTimeEntryListCreateView(ProjectScopedQuerysetMixin, generics.ListCreateAPIView):
     serializer_class = TaskTimeEntrySerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -376,9 +559,14 @@ class TaskTimeEntryListCreateView(generics.ListCreateAPIView):
                 task__project_id=project_id
             )
 
-        return queryset
+        return scope_to_accessible_projects(
+            queryset,
+            self.request.user,
+            "task__project",
+        )
 
     def perform_create(self, serializer):
+        self.require_project_contributor(serializer.validated_data["task"].project)
         serializer.save(user=self.request.user)
 
 class CanManageTaskTimeEntry(BasePermission):
@@ -393,7 +581,11 @@ class CanManageTaskTimeEntry(BasePermission):
         )
 
 
-class TaskTimeEntryDetailView(generics.RetrieveUpdateDestroyAPIView):
+class TaskTimeEntryDetailView(
+    ProjectScopedQuerysetMixin,
+    generics.RetrieveUpdateDestroyAPIView,
+):
+    project_lookup = "task__project"
     queryset = TaskTimeEntry.objects.select_related(
         "task__project",
         "user",
@@ -403,7 +595,7 @@ class TaskTimeEntryDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 
-class TaskCommentListCreateView(generics.ListCreateAPIView):
+class TaskCommentListCreateView(ProjectScopedQuerysetMixin, generics.ListCreateAPIView):
     serializer_class = TaskCommentSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -426,9 +618,14 @@ class TaskCommentListCreateView(generics.ListCreateAPIView):
                 task__project_id=project_id
             )
 
-        return queryset
+        return scope_to_accessible_projects(
+            queryset,
+            self.request.user,
+            "task__project",
+        )
 
     def perform_create(self, serializer):
+        self.require_project_contributor(serializer.validated_data["task"].project)
         comment = serializer.save(
             user=self.request.user
         )
@@ -453,7 +650,7 @@ class TaskCommentListCreateView(generics.ListCreateAPIView):
                 comment=comment,
             )
 
-class TaskAttachmentListCreateView(generics.ListCreateAPIView):
+class TaskAttachmentListCreateView(ProjectScopedQuerysetMixin, generics.ListCreateAPIView):
     serializer_class = TaskAttachmentSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -474,9 +671,14 @@ class TaskAttachmentListCreateView(generics.ListCreateAPIView):
                 task__project_id=project_id
             )
 
-        return queryset
+        return scope_to_accessible_projects(
+            queryset,
+            self.request.user,
+            "task__project",
+        )
 
     def perform_create(self, serializer):
+        self.require_project_contributor(serializer.validated_data["task"].project)
         uploaded_file = self.request.FILES.get("file")
 
         serializer.save(
@@ -485,24 +687,50 @@ class TaskAttachmentListCreateView(generics.ListCreateAPIView):
             file_size=uploaded_file.size if uploaded_file else 0,
         )
 
-class TaskChecklistListCreateView(generics.ListCreateAPIView):
+class TaskChecklistListCreateView(ProjectScopedQuerysetMixin, generics.ListCreateAPIView):
+    project_lookup = "task__project"
+    queryset = TaskChecklistItem.objects.select_related("task", "task__project")
     serializer_class = TaskChecklistItemSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         task_id = self.request.query_params.get("task")
 
-        queryset = TaskChecklistItem.objects.select_related("task")
+        queryset = super().get_queryset()
 
         if task_id:
             queryset = queryset.filter(task_id=task_id)
 
-        return queryset
+        return scope_to_accessible_projects(
+            queryset,
+            self.request.user,
+            "task__project",
+        )
 
-class TaskChecklistDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = TaskChecklistItem.objects.all()
+    def perform_create(self, serializer):
+        self.require_project_contributor(serializer.validated_data["task"].project)
+        serializer.save()
+
+
+class TaskChecklistDetailView(
+    ProjectScopedQuerysetMixin,
+    generics.RetrieveUpdateDestroyAPIView,
+):
+    project_lookup = "task__project"
+    queryset = TaskChecklistItem.objects.select_related("task", "task__project")
     serializer_class = TaskChecklistItemSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def perform_update(self, serializer):
+        item = self.get_object()
+        self.require_project_contributor(item.task.project)
+        if set(self.request.data) - {"title", "is_completed"}:
+            raise PermissionDenied("Checklist items cannot be moved by project members.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self.require_project_contributor(instance.task.project)
+        instance.delete()
 
 
 class TaskLabelListCreateView(generics.ListCreateAPIView):
@@ -510,8 +738,17 @@ class TaskLabelListCreateView(generics.ListCreateAPIView):
     serializer_class = TaskLabelSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def perform_create(self, serializer):
+        if not is_project_admin(self.request.user):
+            raise PermissionDenied("Only project administrators can create labels.")
+        serializer.save()
 
-class TaskLabelAssignmentListCreateView(generics.ListCreateAPIView):
+
+class TaskLabelAssignmentListCreateView(
+    ProjectScopedQuerysetMixin,
+    generics.ListCreateAPIView,
+):
+    project_lookup = "task__project"
     serializer_class = TaskLabelAssignmentSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -526,12 +763,22 @@ class TaskLabelAssignmentListCreateView(generics.ListCreateAPIView):
         if task_id:
             queryset = queryset.filter(task_id=task_id)
 
-        return queryset
+        return scope_to_accessible_projects(
+            queryset,
+            self.request.user,
+            "task__project",
+        )
+
+    def perform_create(self, serializer):
+        self.require_project_contributor(serializer.validated_data["task"].project)
+        serializer.save()
 
 
 class TaskLabelAssignmentDetailView(
+    ProjectScopedQuerysetMixin,
     generics.RetrieveUpdateDestroyAPIView
 ):
+    project_lookup = "task__project"
     queryset = TaskLabelAssignment.objects.select_related(
         "task",
         "label",
@@ -539,9 +786,27 @@ class TaskLabelAssignmentDetailView(
     serializer_class = TaskLabelAssignmentSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def perform_update(self, serializer):
+        assignment = self.get_object()
+        self.require_project_contributor(assignment.task.project)
+        new_task = serializer.validated_data.get("task", assignment.task)
+        self.require_project_contributor(new_task.project)
+        if new_task != assignment.task and not can_manage_project(
+            self.request.user,
+            assignment.task.project,
+        ):
+            raise PermissionDenied("Only project managers can move label assignments.")
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self.require_project_contributor(instance.task.project)
+        instance.delete()
+
 class TaskCommentMentionListCreateView(
+    ProjectScopedQuerysetMixin,
     generics.ListCreateAPIView
 ):
+    project_lookup = "comment__task__project"
     serializer_class = TaskCommentMentionSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -559,9 +824,23 @@ class TaskCommentMentionListCreateView(
                 comment_id=comment_id
             )
 
-        return queryset
+        return scope_to_accessible_projects(
+            queryset,
+            self.request.user,
+            "comment__task__project",
+        )
 
     def perform_create(self, serializer):
+        comment = serializer.validated_data["comment"]
+        project = comment.task.project
+        self.require_project_contributor(project)
+        mentioned_user = serializer.validated_data["mentioned_user"]
+        if (
+            mentioned_user.role == "CLIENT"
+            or not can_access_project(mentioned_user, project)
+        ):
+            raise PermissionDenied("You can only mention members of this project.")
+
         mention = serializer.save()
 
         comment = mention.comment
@@ -582,14 +861,26 @@ class TaskCommentMentionListCreateView(
         )
 
 class TaskCommentMentionDetailView(
+    ProjectScopedQuerysetMixin,
     generics.RetrieveDestroyAPIView
 ):
+    project_lookup = "comment__task__project"
     queryset = TaskCommentMention.objects.select_related(
         "comment",
         "mentioned_user",
     )
     serializer_class = TaskCommentMentionSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def perform_destroy(self, instance):
+        user = self.request.user
+        if (
+            instance.comment.user_id != user.id
+            and instance.mentioned_user_id != user.id
+            and not can_manage_project(user, instance.comment.task.project)
+        ):
+            raise PermissionDenied("Only the comment author, mentioned user, or project manager can remove a mention.")
+        instance.delete()
 
 
 
@@ -600,9 +891,19 @@ class MentionableUserListView(generics.ListAPIView):
     def get_queryset(self):
         search = self.request.query_params.get("search", "").strip()
 
+        if is_project_admin(self.request.user):
+            project_ids = accessible_projects(self.request.user).values("pk")
+        else:
+            project_ids = accessible_projects(self.request.user).values("pk")
+
         queryset = User.objects.filter(
-            is_active=True
-        ).order_by("username")
+            is_active=True,
+        ).exclude(
+            role="CLIENT",
+        ).filter(
+            Q(project_memberships__in=project_ids)
+            | Q(managed_projects__in=project_ids)
+        ).distinct().order_by("username")
 
         if search:
             queryset = queryset.filter(
@@ -676,6 +977,15 @@ class ClientListCreateView(generics.ListCreateAPIView):
     serializer_class = ClientSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def get_queryset(self):
+        user = self.request.user
+        if user.role in CLIENT_CONTACT_ROLES:
+            return Client.objects.all()
+        if user.role == "CLIENT":
+            client = getattr(user, "client_profile", None)
+            return Client.objects.filter(pk=getattr(client, "pk", None))
+        raise PermissionDenied("You do not have access to client contact records.")
+
     def perform_create(self, serializer):
         if self.request.user.role not in ["HR_ADMIN", "SUPER_ADMIN"]:
             raise PermissionDenied(
@@ -690,6 +1000,15 @@ class ClientDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Client.objects.all()
     serializer_class = ClientSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.role in CLIENT_CONTACT_ROLES:
+            return Client.objects.all()
+        if user.role == "CLIENT":
+            client = getattr(user, "client_profile", None)
+            return Client.objects.filter(pk=getattr(client, "pk", None))
+        raise PermissionDenied("You do not have access to client contact records.")
 
     def perform_update(self, serializer):
         if self.request.user.role not in ["HR_ADMIN", "SUPER_ADMIN"]:
@@ -713,7 +1032,7 @@ class ClientProjectsListView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return Project.objects.filter(
+        return accessible_projects(self.request.user).filter(
             client_id=self.kwargs["pk"]
         ).select_related(
             "client",

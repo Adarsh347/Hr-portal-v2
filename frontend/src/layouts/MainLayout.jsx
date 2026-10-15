@@ -158,6 +158,7 @@ function MainLayout() {
   const { user, logout } = useAuth();
 
   const isHR = ["HR_ADMIN", "SUPER_ADMIN"].includes(user?.role);
+  const isEmployee = user?.role === "EMPLOYEE";
 
   const canManageContracts = [
     "SUPER_ADMIN",
@@ -304,10 +305,12 @@ function MainLayout() {
             <span>Leave</span>
           </NavLink>
 
-          <NavLink to="/payroll">
-            <NavIcon name="payroll" />
-            <span>Payroll</span>
-          </NavLink>
+          {!isEmployee && (
+            <NavLink to="/payroll">
+              <NavIcon name="payroll" />
+              <span>Payroll</span>
+            </NavLink>
+          )}
 
           {/* Existing Client Chat */}
           <NavLink to="/client-chat">
@@ -335,10 +338,12 @@ function MainLayout() {
             <span>Projects</span>
           </NavLink>
 
-          <NavLink to="/clients">
-            <NavIcon name="clients" />
-            <span>Clients</span>
-          </NavLink>
+          {!isEmployee && (
+            <NavLink to="/clients">
+              <NavIcon name="clients" />
+              <span>Clients</span>
+            </NavLink>
+          )}
 
           {canReviewProjectFeedback && (
             <NavLink to="/project-feedback">
@@ -347,10 +352,12 @@ function MainLayout() {
             </NavLink>
           )}
 
-          <NavLink to="/estimates">
-            <NavIcon name="documents" />
-            <span>Estimates</span>
-          </NavLink>
+          {!isEmployee && (
+            <NavLink to="/estimates">
+              <NavIcon name="documents" />
+              <span>Estimates</span>
+            </NavLink>
+          )}
 
           {canReviewEstimateRequests && (
             <NavLink to="/estimate-requests">
@@ -359,25 +366,33 @@ function MainLayout() {
             </NavLink>
           )}
 
-          <NavLink to="/invoices">
-            <NavIcon name="invoices" />
-            <span>Invoices</span>
-          </NavLink>
+          {!isEmployee && (
+            <NavLink to="/invoices">
+              <NavIcon name="invoices" />
+              <span>Invoices</span>
+            </NavLink>
+          )}
 
-          <NavLink to="/invoices/recurring">
-            <NavIcon name="invoices" />
-            <span>Recurring Invoices</span>
-          </NavLink>
+          {!isEmployee && (
+            <NavLink to="/invoices/recurring">
+              <NavIcon name="invoices" />
+              <span>Recurring Invoices</span>
+            </NavLink>
+          )}
 
-          <NavLink to="/payments">
-            <NavIcon name="payments" />
-            <span>Payments</span>
-          </NavLink>
+          {!isEmployee && (
+            <NavLink to="/payments">
+              <NavIcon name="payments" />
+              <span>Payments</span>
+            </NavLink>
+          )}
 
-          <NavLink to="/proposals">
-            <NavIcon name="documents" />
-            <span>Proposals</span>
-          </NavLink>
+          {!isEmployee && (
+            <NavLink to="/proposals">
+              <NavIcon name="documents" />
+              <span>Proposals</span>
+            </NavLink>
+          )}
 
           {canManageContracts && (
             <NavLink to="/contracts">

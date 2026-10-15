@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from employees.models import Employee
+from .access import CLIENT_CONTACT_ROLES, can_manage_project
 
 from .models import (
     Project,
@@ -85,6 +86,31 @@ class ProjectSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["progress", "created_at", "updated_at"]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            data.pop("client_details", None)
+            data.pop("budget", None)
+            return data
+
+        client_details = data.get("client_details")
+        if (
+            client_details
+            and user.role not in CLIENT_CONTACT_ROLES
+            and user.role != "CLIENT"
+        ):
+            for field in ("email", "phone", "address"):
+                client_details[field] = None
+
+        if (
+            user.role not in {"FINANCE", "CLIENT"}
+            and not can_manage_project(user, instance)
+        ):
+            data["budget"] = None
+        return data
 
 
 class MilestoneSerializer(serializers.ModelSerializer):
