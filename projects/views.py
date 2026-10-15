@@ -353,9 +353,20 @@ class ProjectTeamMemberListView(generics.ListAPIView):
     serializer_class = ProjectTeamMemberSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if is_project_admin(self.request.user):
+            return queryset
+
+        if self.request.user.role == "CLIENT":
+            raise PermissionDenied("Clients cannot browse project team members.")
+
+        project_ids = accessible_projects(self.request.user).values("pk")
+        return queryset.filter(
+            user__project_memberships__pk__in=project_ids
+        ).distinct()
+
     def list(self, request, *args, **kwargs):
-        if not is_project_admin(request.user):
-            raise PermissionDenied("Only project administrators can browse team members.")
         return super().list(request, *args, **kwargs)
 
 

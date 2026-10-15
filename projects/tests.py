@@ -7,6 +7,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from accounts.models import User
+from employees.models import Employee
 from projects.models import (
     Client,
     Milestone,
@@ -23,6 +24,63 @@ from projects.models import (
     TaskLabelAssignment,
     TaskTimeEntry,
 )
+
+
+class ProjectTeamMemberAccessAPITests(TestCase):
+    def setUp(self):
+        self.project_manager = self.create_employee_user(
+            "assigned_project_manager",
+            "assigned-project-manager@example.test",
+            "TEAM-MANAGER",
+        )
+        self.project_member = self.create_employee_user(
+            "selected_project_member",
+            "selected-project-member@example.test",
+            "TEAM-MEMBER",
+        )
+        self.other_member = self.create_employee_user(
+            "unrelated_project_member",
+            "unrelated-project-member@example.test",
+            "OTHER-MEMBER",
+        )
+        self.managed_project = Project.objects.create(
+            name="Managed Project",
+            code="TEAM-MANAGED",
+            project_manager=self.project_manager,
+        )
+        self.managed_project.members.add(self.project_member)
+        other_project = Project.objects.create(
+            name="Unrelated Project",
+            code="TEAM-UNRELATED",
+        )
+        other_project.members.add(self.other_member)
+
+        self.api_client = APIClient()
+        self.api_client.force_authenticate(user=self.project_manager)
+
+    def create_employee_user(self, username, email, employee_code):
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password="test-password",
+            role=User.Role.EMPLOYEE,
+        )
+        Employee.objects.create(
+            user=user,
+            employee_code=employee_code,
+            first_name=username,
+            hire_date=date(2026, 1, 1),
+        )
+        return user
+
+    def test_assigned_project_manager_gets_only_accessible_project_members(self):
+        response = self.api_client.get("/api/projects/team-members/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [member["user_id"] for member in response.data],
+            [self.project_member.id],
+        )
 
 
 class TaskWorkflowAPITests(TestCase):
