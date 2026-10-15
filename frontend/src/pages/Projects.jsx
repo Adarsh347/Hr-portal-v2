@@ -1,8 +1,30 @@
 import { useEffect, useState } from "react";
 import { FileText, ListChecks, MessageSquare, Paperclip, Tag, Timer, Trash2 } from "lucide-react";
 import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 function Projects() {
+  const { user } = useAuth();
+  const canCreateProjects = ["SUPER_ADMIN", "HR_ADMIN", "MANAGER"].includes(
+    user?.role
+  );
+  const canManageProject = (project) =>
+    canCreateProjects ||
+    Number(project.project_manager) === Number(user?.auth_user_id);
+
+  const getProjectEmployees = (projectId) => {
+    const project = projects.find(
+      (item) => Number(item.id) === Number(projectId)
+    );
+    const memberIds = new Set(
+      (project?.member_ids || project?.members || []).map(Number)
+    );
+
+    return employees.filter((employee) =>
+      memberIds.has(Number(employee.user_id))
+    );
+  };
+
   const [projects, setProjects] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [milestones, setMilestones] = useState([]);
@@ -1689,25 +1711,27 @@ function Projects() {
           </p>
         </div>
 
-        <button
-          className="primary-button"
-          onClick={() => {
-            setShowForm(
-              (previous) => !previous
-            );
-            setFormError("");
-          }}
-        >
-          {showForm
-            ? "✕ Close"
-            : "+ New Project"}
-        </button>
+        {canCreateProjects && (
+          <button
+            className="primary-button"
+            onClick={() => {
+              setShowForm(
+                (previous) => !previous
+              );
+              setFormError("");
+            }}
+          >
+            {showForm
+              ? "✕ Close"
+              : "+ New Project"}
+          </button>
+        )}
       </div>
 
       {/* ======================================
           CREATE PROJECT FORM
       ======================================= */}
-      {showForm && (
+      {canCreateProjects && showForm && (
         <div className="dashboard-card project-form-card">
 
           <div className="card-header">
@@ -2240,20 +2264,22 @@ function Projects() {
                           {getProjectRecurringTasks(project.id).length !== 1 ? "s" : ""}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        onClick={() =>
-                          showRecurringTaskForm && Number(recurringTaskForm.project) === Number(project.id)
-                            ? closeRecurringTaskForm()
-                            : openRecurringTaskForm(project.id)
-                        }
-                      >
-                        {showRecurringTaskForm && Number(recurringTaskForm.project) === Number(project.id) ? "✕ Close" : "+ Add"}
-                      </button>
+                      {canManageProject(project) && (
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() =>
+                            showRecurringTaskForm && Number(recurringTaskForm.project) === Number(project.id)
+                              ? closeRecurringTaskForm()
+                              : openRecurringTaskForm(project.id)
+                          }
+                        >
+                          {showRecurringTaskForm && Number(recurringTaskForm.project) === Number(project.id) ? "✕ Close" : "+ Add"}
+                        </button>
+                      )}
                     </div>
 
-                    {showRecurringTaskForm && Number(recurringTaskForm.project) === Number(project.id) && (
+                    {canManageProject(project) && showRecurringTaskForm && Number(recurringTaskForm.project) === Number(project.id) && (
                       <form className="recurring-task-form" onSubmit={handleCreateRecurringTask}>
                         {recurringTaskError && <div className="dashboard-error">{recurringTaskError}</div>}
                         <div className="form-grid">
@@ -2265,7 +2291,7 @@ function Projects() {
                             <label>Assigned To</label>
                             <select name="assigned_to" value={recurringTaskForm.assigned_to} onChange={handleRecurringTaskChange}>
                               <option value="">Unassigned</option>
-                              {employees.map((employee) => (
+                              {getProjectEmployees(recurringTaskForm.project).map((employee) => (
                                 <option key={employee.user_id} value={employee.user_id}>
                                   {employee.name} ({employee.employee_code})
                                 </option>
@@ -2359,28 +2385,24 @@ function Projects() {
                         </span>
                       </div>
 
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        onClick={() =>
-                          showMilestoneForm ===
-                          project.id
-                            ? closeMilestoneForm()
-                            : openMilestoneForm(
-                                project.id
-                              )
-                        }
-                      >
-                        {showMilestoneForm ===
-                        project.id
-                          ? "✕ Close"
-                          : "+ Add"}
-                      </button>
+                      {canManageProject(project) && (
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() =>
+                            showMilestoneForm === project.id
+                              ? closeMilestoneForm()
+                              : openMilestoneForm(project.id)
+                          }
+                        >
+                          {showMilestoneForm === project.id ? "✕ Close" : "+ Add"}
+                        </button>
+                      )}
                     </div>
 
                     {/* ADD OR EDIT MILESTONE FORM */}
-                    {showMilestoneForm ===
-                      project.id && (
+                    {canManageProject(project) &&
+                      showMilestoneForm === project.id && (
                       <form
                         className="milestone-form"
                         onSubmit={
@@ -2567,24 +2589,26 @@ function Projects() {
                                       }
                                     </strong>
 
-                                    <div className="milestone-item-actions">
-                                      <button
-                                        type="button"
-                                        className="secondary-button"
-                                        onClick={() => openMilestoneEditForm(milestone)}
-                                        disabled={milestoneDeletingId === milestone.id}
-                                      >
-                                        Edit
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="secondary-button"
-                                        onClick={() => handleDeleteMilestone(milestone)}
-                                        disabled={milestoneDeletingId === milestone.id}
-                                      >
-                                        {milestoneDeletingId === milestone.id ? "Deleting..." : "Delete"}
-                                      </button>
-                                    </div>
+                                    {canManageProject(project) && (
+                                      <div className="milestone-item-actions">
+                                        <button
+                                          type="button"
+                                          className="secondary-button"
+                                          onClick={() => openMilestoneEditForm(milestone)}
+                                          disabled={milestoneDeletingId === milestone.id}
+                                        >
+                                          Edit
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="secondary-button"
+                                          onClick={() => handleDeleteMilestone(milestone)}
+                                          disabled={milestoneDeletingId === milestone.id}
+                                        >
+                                          {milestoneDeletingId === milestone.id ? "Deleting..." : "Delete"}
+                                        </button>
+                                      </div>
+                                    )}
 
                                     <span
                                       className={`milestone-status ${milestone.status}`}
@@ -2654,30 +2678,25 @@ function Projects() {
                                         </span>
                                       </div>
 
-                                      <button
-                                        type="button"
-                                        className="secondary-button"
-                                        onClick={() =>
-                                          showTaskForm ===
-                                          milestone.id
-                                            ? closeTaskForm()
-                                            : openTaskForm(
-                                                project.id,
-                                                milestone.id
-                                              )
-                                        }
-                                      >
-                                        {showTaskForm ===
-                                        milestone.id
-                                          ? "✕ Close"
-                                          : "+ Add"}
-                                      </button>
+                                      {canManageProject(project) && (
+                                        <button
+                                          type="button"
+                                          className="secondary-button"
+                                          onClick={() =>
+                                            showTaskForm === milestone.id
+                                              ? closeTaskForm()
+                                              : openTaskForm(project.id, milestone.id)
+                                          }
+                                        >
+                                          {showTaskForm === milestone.id ? "✕ Close" : "+ Add"}
+                                        </button>
+                                      )}
 
                                     </div>
 
                                     {/* ADD TASK FORM */}
-                                    {showTaskForm ===
-                                      milestone.id && (
+                                    {canManageProject(project) &&
+                                      showTaskForm === milestone.id && (
                                       <form
                                         className="task-form"
                                         onSubmit={
@@ -2731,7 +2750,7 @@ function Projects() {
                                                 Unassigned
                                               </option>
 
-                                              {employees.map(
+                                              {getProjectEmployees(project.id).map(
                                                 (
                                                   employee
                                                 ) => (
@@ -2970,16 +2989,18 @@ function Projects() {
                                                     }
                                                   </strong>
 
-                                                  <button
-                                                    type="button"
-                                                    className="secondary-button task-clone-button"
-                                                    onClick={() => handleCloneTask(task)}
-                                                    disabled={cloningTaskId === task.id}
-                                                    aria-label={`Clone ${task.title}`}
-                                                    title="Clone task"
-                                                  >
-                                                    {cloningTaskId === task.id ? "Cloning..." : "Clone"}
-                                                  </button>
+                                                  {canManageProject(project) && (
+                                                    <button
+                                                      type="button"
+                                                      className="secondary-button task-clone-button"
+                                                      onClick={() => handleCloneTask(task)}
+                                                      disabled={cloningTaskId === task.id}
+                                                      aria-label={`Clone ${task.title}`}
+                                                      title="Clone task"
+                                                    >
+                                                      {cloningTaskId === task.id ? "Cloning..." : "Clone"}
+                                                    </button>
+                                                  )}
 
                                                   <div className="task-badges">
 
@@ -2997,7 +3018,11 @@ function Projects() {
                                                       onChange={(event) =>
                                                         handleTaskStatusChange(task, event.target.value)
                                                       }
-                                                      disabled={taskStatusSavingId === task.id}
+                                                      disabled={
+                                                        taskStatusSavingId === task.id ||
+                                                        (!canManageProject(project) &&
+                                                          Number(task.assigned_to) !== Number(user?.auth_user_id))
+                                                      }
                                                       aria-label={`Status for ${task.title}`}
                                                     >
                                                       <option value="TODO">To Do</option>
@@ -3182,7 +3207,8 @@ function Projects() {
 
                                                     </div>
 
-                                                    <div className="create-label-row">
+                                                    {canCreateProjects && (
+                                                      <div className="create-label-row">
 
                                                       <input
                                                         type="text"
@@ -3214,7 +3240,8 @@ function Projects() {
                                                           : "+ Create"}
                                                       </button>
 
-                                                    </div>
+                                                      </div>
+                                                    )}
 
                                                   </div>
                                                 )}

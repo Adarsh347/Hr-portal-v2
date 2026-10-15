@@ -3,19 +3,27 @@ import api from "../services/api";
 
 const AuthContext = createContext(null);
 
-function getRoleFromToken(token) {
+function getTokenClaims(token) {
   try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return payload.role;
+    return JSON.parse(atob(token.split(".")[1]));
   } catch {
-    return null;
+    return {};
   }
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem("user");
-    return savedUser ? JSON.parse(savedUser) : null;
+    if (!savedUser) return null;
+
+    const parsedUser = JSON.parse(savedUser);
+    const accessToken = localStorage.getItem("access_token");
+    const tokenClaims = accessToken ? getTokenClaims(accessToken) : {};
+
+    return {
+      ...parsedUser,
+      auth_user_id: parsedUser.auth_user_id ?? tokenClaims.user_id,
+    };
   });
 
   const login = async (username, password) => {
@@ -29,7 +37,8 @@ export function AuthProvider({ children }) {
     localStorage.setItem("access_token", accessToken);
     localStorage.setItem("refresh_token", response.data.refresh);
 
-    const role = getRoleFromToken(accessToken);
+    const tokenClaims = getTokenClaims(accessToken);
+    const role = tokenClaims.role;
 
     let userData;
 
@@ -38,12 +47,14 @@ export function AuthProvider({ children }) {
       userData = {
         ...dashboardResponse.data.client,
         role: "CLIENT",
+        auth_user_id: tokenClaims.user_id,
       };
     } else {
       const dashboardResponse = await api.get("dashboard/my/");
       userData = {
         ...dashboardResponse.data.employee,
         role,
+        auth_user_id: tokenClaims.user_id,
       };
     }
 
