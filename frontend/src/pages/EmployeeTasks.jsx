@@ -18,33 +18,6 @@ const STATUS_OPTIONS = [
   { value: "CANCELLED", label: "Cancelled" },
 ];
 
-const STATUS_COLUMNS = [
-  {
-    key: "TODO",
-    title: "Pending",
-    accent: "#fef3c7",
-    border: "#f59e0b",
-  },
-  {
-    key: "IN_PROGRESS",
-    title: "Ongoing",
-    accent: "#dbeafe",
-    border: "#3b82f6",
-  },
-  {
-    key: "REVIEW",
-    title: "Review",
-    accent: "#f3e8ff",
-    border: "#8b5cf6",
-  },
-  {
-    key: "COMPLETED",
-    title: "Completed",
-    accent: "#dcfce7",
-    border: "#22c55e",
-  },
-];
-
 const PRIORITY_OPTIONS = [
   { value: "ALL", label: "All priorities" },
   { value: "LOW", label: "Low" },
@@ -61,21 +34,6 @@ function formatDate(value) {
     month: "short",
     day: "numeric",
   });
-}
-
-function getPriorityTone(priority) {
-  switch (priority) {
-    case "URGENT":
-      return { bg: "#fee2e2", color: "#b91c1c" };
-    case "HIGH":
-      return { bg: "#ffedd5", color: "#c2410c" };
-    case "MEDIUM":
-      return { bg: "#e0f2fe", color: "#075985" };
-    case "LOW":
-      return { bg: "#dcfce7", color: "#166534" };
-    default:
-      return { bg: "#f3f4f6", color: "#374151" };
-  }
 }
 
 export default function EmployeeTasks() {
@@ -153,11 +111,6 @@ export default function EmployeeTasks() {
       return matchesStatus && matchesPriority;
     });
   }, [tasks, statusFilter, priorityFilter]);
-
-  const boardColumns = STATUS_COLUMNS.map((column) => ({
-    ...column,
-    tasks: visibleTasks.filter((task) => task.status === column.key),
-  }));
 
   const handleStatusChange = async (task, nextStatus) => {
     if (Number(task.assigned_to) !== Number(user?.auth_user_id)) {
@@ -351,179 +304,153 @@ export default function EmployeeTasks() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
             gap: "16px",
-            alignItems: "start",
           }}
         >
-          {boardColumns.map((column) => (
-            <div
-              key={column.key}
-              style={{
-                background: column.accent,
-                border: `1px solid ${column.border}`,
-                borderRadius: "14px",
-                minHeight: "240px",
-                padding: "12px",
-              }}
-            >
+          {visibleTasks.map((task) => {
+            const isOwner = Number(task.assigned_to) === Number(user.auth_user_id);
+
+            return (
               <div
+                key={task.id}
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  marginBottom: "12px",
-                  padding: "4px 6px",
+                  background: "#fff",
+                  padding: "20px",
+                  borderRadius: "12px",
+                  boxShadow: "0 1px 3px rgba(15, 23, 42, 0.08)",
+                  border: "1px solid #e4e7ec",
                 }}
               >
-                <strong style={{ color: "#1f2937" }}>{column.title}</strong>
-                <span
+                <div
                   style={{
-                    minWidth: "28px",
-                    background: "rgba(255,255,255,0.75)",
-                    borderRadius: "999px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: "4px 8px",
-                    fontSize: "0.8rem",
-                    fontWeight: 700,
-                    color: "#111827",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
+                    gap: "16px",
+                    flexWrap: "wrap",
                   }}
                 >
-                  {column.tasks.length}
-                </span>
-              </div>
-
-              <div style={{ display: "grid", gap: "10px" }}>
-                {column.tasks.length === 0 ? (
-                  <div
-                    style={{
-                      background: "rgba(255,255,255,0.45)",
-                      border: "1px dashed rgba(31,41,55,0.18)",
-                      borderRadius: "10px",
-                      padding: "18px 12px",
-                      textAlign: "center",
-                      color: "#475467",
-                      fontSize: "0.85rem",
-                    }}
-                  >
-                    No tasks
-                  </div>
-                ) : (
-                  column.tasks.map((task) => {
-                    const isOwner = Number(task.assigned_to) === Number(user.auth_user_id);
-                    const priorityTone = getPriorityTone(task.priority);
-
-                    return (
-                      <div
-                        key={task.id}
+                  <div style={{ flex: 1, minWidth: "220px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "8px",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        marginBottom: "8px",
+                      }}
+                    >
+                      <span
                         style={{
-                          background: "#fff",
-                          borderRadius: "12px",
-                          padding: "12px 12px 10px",
-                          boxShadow: "0 1px 3px rgba(15, 23, 42, 0.08)",
-                          border: "1px solid rgba(148, 163, 184, 0.25)",
+                          display: "inline-flex",
+                          padding: "4px 8px",
+                          borderRadius: "999px",
+                          background: "#f2f4f7",
+                          color: "#344054",
+                          fontSize: "0.75rem",
+                          fontWeight: 600,
                         }}
                       >
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "10px",
-                          }}
-                        >
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              padding: "4px 8px",
-                              borderRadius: "999px",
-                              ...priorityTone,
-                              fontWeight: 700,
-                              fontSize: "0.72rem",
-                              textTransform: "capitalize",
-                            }}
-                          >
-                            {task.priority || "Medium"}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: "0.72rem",
-                              color: "#475467",
-                              fontWeight: 600,
-                            }}
-                          >
-                            {task.project_name || "Project"}
-                          </span>
-                        </div>
+                        {task.project_name || "Project"}
+                      </span>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          padding: "4px 8px",
+                          borderRadius: "999px",
+                          background: "#f2f4f7",
+                          color: "#344054",
+                          fontSize: "0.75rem",
+                          fontWeight: 600,
+                        }}
+                      >
+                        {task.priority || "Medium"}
+                      </span>
+                    </div>
 
-                        <h4 style={{ margin: "0 0 10px", fontSize: "1rem", lineHeight: 1.4 }}>
-                          {task.title}
-                        </h4>
+                    <h3 style={{ margin: "0 0 8px", fontSize: "1.2rem" }}>
+                      {task.title}
+                    </h3>
 
-                        {task.description ? (
-                          <p style={{ margin: "0 0 12px", color: "#475467", fontSize: "0.86rem", lineHeight: 1.5 }}>
-                            {task.description}
-                          </p>
-                        ) : (
-                          <p style={{ margin: "0 0 12px", color: "#98a2b3", fontSize: "0.86rem" }}>
-                            No description.
-                          </p>
-                        )}
+                    {task.description ? (
+                      <p style={{ margin: 0, color: "#475467", lineHeight: 1.6 }}>
+                        {task.description}
+                      </p>
+                    ) : (
+                      <p style={{ margin: 0, color: "#98a2b3" }}>
+                        No description provided.
+                      </p>
+                    )}
+                  </div>
 
-                        <div style={{ display: "grid", gap: "8px", fontSize: "0.8rem", color: "#475467" }}>
-                          <span>
-                            <strong style={{ color: "#101828" }}>Milestone:</strong> {task.milestone_name || "General"}
-                          </span>
-                          <span>
-                            <strong style={{ color: "#101828" }}>Due:</strong> {formatDate(task.due_date)}
-                          </span>
-                        </div>
+                  <div
+                    style={{
+                      minWidth: "220px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                    }}
+                  >
+                    <label
+                      htmlFor={`task-status-${task.id}`}
+                      style={{
+                        fontSize: "0.8rem",
+                        color: "#475467",
+                        fontWeight: 600,
+                      }}
+                    >
+                      Status
+                    </label>
+                    <select
+                      id={`task-status-${task.id}`}
+                      value={task.status}
+                      onChange={(event) => handleStatusChange(task, event.target.value)}
+                      disabled={!isOwner || savingId === task.id}
+                      style={{
+                        border: "1px solid #d0d5dd",
+                        borderRadius: "8px",
+                        padding: "10px 12px",
+                        fontSize: "0.95rem",
+                        background: "#fff",
+                        color: "#101828",
+                        cursor: !isOwner || savingId === task.id ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {STATUS_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
-                        <div style={{ marginTop: "12px" }}>
-                          <label
-                            htmlFor={`task-status-${task.id}`}
-                            style={{
-                              display: "block",
-                              fontSize: "0.75rem",
-                              color: "#475467",
-                              fontWeight: 600,
-                              marginBottom: "6px",
-                            }}
-                          >
-                            Update status
-                          </label>
-                          <select
-                            id={`task-status-${task.id}`}
-                            value={task.status}
-                            onChange={(event) => handleStatusChange(task, event.target.value)}
-                            disabled={!isOwner || savingId === task.id}
-                            style={{
-                              width: "100%",
-                              border: "1px solid #d0d5dd",
-                              borderRadius: "8px",
-                              padding: "8px 10px",
-                              background: "#fff",
-                              color: "#101828",
-                              cursor: !isOwner || savingId === task.id ? "not-allowed" : "pointer",
-                            }}
-                          >
-                            {STATUS_OPTIONS.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "18px",
+                    marginTop: "16px",
+                    fontSize: "0.9rem",
+                    color: "#475467",
+                  }}
+                >
+                  <span>
+                    <strong style={{ color: "#101828" }}>Milestone:</strong>{" "}
+                    {task.milestone_name || "General"}
+                  </span>
+                  <span>
+                    <strong style={{ color: "#101828" }}>Due:</strong>{" "}
+                    {formatDate(task.due_date)}
+                  </span>
+                  <span>
+                    <strong style={{ color: "#101828" }}>Current status:</strong>{" "}
+                    {STATUS_LABELS[task.status] || task.status}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
