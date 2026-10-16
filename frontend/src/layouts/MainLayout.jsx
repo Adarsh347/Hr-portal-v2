@@ -338,6 +338,13 @@ function MainLayout() {
             <span>Projects</span>
           </NavLink>
 
+          {isEmployee && (
+            <NavLink to="/tasks">
+              <NavIcon name="documents" />
+              <span>Tasks</span>
+            </NavLink>
+          )}
+
           {!isEmployee && (
             <NavLink to="/clients">
               <NavIcon name="clients" />

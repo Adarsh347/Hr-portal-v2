@@ -417,6 +417,10 @@ class TaskListCreateView(ProjectScopedQuerysetMixin, generics.ListCreateAPIView)
             "milestone"
         )
 
+        assigned_to = self.request.query_params.get(
+            "assigned_to"
+        )
+
         queryset = Task.objects.select_related(
             "project",
             "milestone",
@@ -432,6 +436,13 @@ class TaskListCreateView(ProjectScopedQuerysetMixin, generics.ListCreateAPIView)
         if milestone_id:
             queryset = queryset.filter(
                 milestone_id=milestone_id
+            )
+
+        if assigned_to is not None:
+            if self.request.user.role == "EMPLOYEE" and str(self.request.user.id) != str(assigned_to):
+                return queryset.none()
+            queryset = queryset.filter(
+                assigned_to_id=assigned_to
             )
 
         return scope_to_accessible_projects(

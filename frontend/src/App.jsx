@@ -16,6 +16,7 @@ import Settings from "./pages/Settings";
 import AttendanceManagement from "./pages/AttendanceManagement";
 
 import Projects from "./pages/Projects";
+import EmployeeTasks from "./pages/EmployeeTasks";
 import Clients from "./pages/Clients";
 import ProjectDetails from "./pages/ProjectDetails";
 import ProjectChat from "./pages/ProjectChat";
@@ -86,6 +87,20 @@ function HRDashboardRoute({ children }) {
   }
 
   if (!["HR_ADMIN", "SUPER_ADMIN"].includes(user.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
+function EmployeeTasksRoute({ children }) {
+  const { user } = useAuth();
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user.role !== "EMPLOYEE") {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -365,6 +380,15 @@ function AppRoutes() {
         <Route
           path="/projects"
           element={<Projects />}
+        />
+
+        <Route
+          path="/tasks"
+          element={
+            <EmployeeTasksRoute>
+              <EmployeeTasks />
+            </EmployeeTasksRoute>
+          }
         />
 
         <Route
