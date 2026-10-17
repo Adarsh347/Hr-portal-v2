@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Clock, Umbrella, Wallet, UserRound } from "lucide-react";
 import api from "../services/api";
+import UpcomingEvents from "../components/UpcomingEvents";
 
 function Dashboard() {
   const [dashboard, setDashboard] = useState(null);
@@ -164,6 +165,8 @@ function Dashboard() {
           )}
         </div>
       </div>
+
+      <UpcomingEvents />
     </div>
   );
 }

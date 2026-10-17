@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "contracts",
     "client_chat",
     "project_chat",
+    "events",
 ]
 
 MIDDLEWARE = [
@@ -169,3 +170,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@hrportal.local")
+
+GOOGLE_CALENDAR_CLIENT_ID = os.getenv("GOOGLE_CALENDAR_CLIENT_ID", "")
+GOOGLE_CALENDAR_CLIENT_SECRET = os.getenv("GOOGLE_CALENDAR_CLIENT_SECRET", "")
+GOOGLE_CALENDAR_REDIRECT_URI = os.getenv("GOOGLE_CALENDAR_REDIRECT_URI", "")
+EVENT_TOKEN_ENCRYPTION_KEY = os.getenv("EVENT_TOKEN_ENCRYPTION_KEY", "")
+EVENT_FRONTEND_URL = os.getenv("EVENT_FRONTEND_URL", "http://localhost:5173")

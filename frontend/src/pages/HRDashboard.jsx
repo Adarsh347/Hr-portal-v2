@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import api from "../services/api";
+import UpcomingEvents from "../components/UpcomingEvents";
 import "./HRDashboard.css";
 
 function formatDate(value) {
@@ -231,6 +232,8 @@ function HRDashboard() {
           </div>
         </article>
       </section>
+
+      <UpcomingEvents />
 
       <section className="hr-panel hr-payroll-panel">
         <div className="hr-panel-heading">

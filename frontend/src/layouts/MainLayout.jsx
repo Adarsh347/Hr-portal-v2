@@ -305,6 +305,11 @@ function MainLayout() {
             <span>Leave</span>
           </NavLink>
 
+          <NavLink to="/calendar">
+            <NavIcon name="calendar" />
+            <span>Event Calendar</span>
+          </NavLink>
+
           {!isEmployee && (
             <NavLink to="/payroll">
               <NavIcon name="payroll" />

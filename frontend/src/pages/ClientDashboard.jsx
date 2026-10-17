@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
+import UpcomingEvents from "../components/UpcomingEvents";
 
 function ClientDashboard() {
   const [dashboard, setDashboard] = useState(null);
@@ -43,6 +44,8 @@ function ClientDashboard() {
   return (
     <div style={{ padding: "24px" }}>
       <h1>Client Dashboard</h1>
+
+      <UpcomingEvents />
 
       {client && (
         <div

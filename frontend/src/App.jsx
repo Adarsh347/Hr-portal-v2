@@ -58,6 +58,7 @@ import ClientProposals from "./pages/ClientProposals";
 import ClientProposalDetails from "./pages/ClientProposalDetails";
 import ProjectFeedback from "./pages/ProjectFeedback";
 import ClientChat from "./pages/chat/ClientChat";
+import EventCalendar from "./pages/EventCalendar";
 
 import "./App.css";
 
@@ -232,6 +233,8 @@ function AppRoutes() {
           element={<ClientDashboard />}
         />
 
+        <Route path="/client-calendar" element={<EventCalendar />} />
+
         <Route
           path="/client-projects"
           element={<ClientProjects />}
@@ -315,6 +318,8 @@ function AppRoutes() {
           path="/dashboard"
           element={<Dashboard />}
         />
+
+        <Route path="/calendar" element={<EventCalendar />} />
 
         <Route
           path="/hr-dashboard"

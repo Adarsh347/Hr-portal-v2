@@ -25,6 +25,13 @@ function NavIcon({ name }) {
       </>
     ),
 
+    calendar: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 11h18" />
+      </>
+    ),
+
     projects: (
       <>
         <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -104,6 +111,11 @@ function ClientLayout() {
       to: "/client-dashboard",
       label: "Dashboard",
       icon: "dashboard",
+    },
+    {
+      to: "/client-calendar",
+      label: "Event Calendar",
+      icon: "calendar",
     },
     {
       to: "/client-projects",
