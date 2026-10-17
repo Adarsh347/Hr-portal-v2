@@ -8,7 +8,7 @@ A web-based HR and operations portal built with Django REST Framework and React.
 - Employee profiles, attendance tracking and management, leave requests, payroll, and reports
 - Project management with milestones, tasks, recurring tasks, time entries, checklists, comments, labels, attachments, and project chat
 - Client portal for projects, estimates and estimate requests, invoices, payments, proposals, contracts, and messages
-- Event Calendar with personal/shared/project events, invitations, reminders, and optional Google Calendar sync
+- Event Calendar with personal/shared/project events, invitations, and in-app reminders
 - JWT access and refresh tokens
 - PDF/document workflows for estimates, invoices, proposals, and contracts
 
@@ -29,7 +29,7 @@ A web-based HR and operations portal built with Django REST Framework and React.
 ├── contracts/      # Contract workflows and documents
 ├── dashboard/      # Dashboard and report APIs
 ├── employees/      # Employee records
-├── events/         # Calendar events, invitations, reminders, and Google Calendar sync
+├── events/         # Calendar events, invitations, and reminders
 ├── estimates/      # Estimates and estimate requests
 ├── invoices/       # Invoice workflows
 ├── leave/          # Leave requests and balances
@@ -159,7 +159,7 @@ The internal portal uses `/calendar`; client users use `/client-calendar`. Both 
 
 ### Event API
 
-All API endpoints below use the existing JWT bearer authentication except the signed OAuth callback.
+All API endpoints below use the existing JWT bearer authentication.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -169,15 +169,9 @@ All API endpoints below use the existing JWT bearer authentication except the si
 | `POST` | `/api/events/<id>/respond/` | Accept or decline with `{"status":"ACCEPTED"}` or `{"status":"DECLINED"}` |
 | `GET` | `/api/events/options/` | Return inviteable users and projects scoped to the caller |
 | `GET` | `/api/events/upcoming/` | Return up to eight authorized upcoming events for dashboard widgets |
-| `POST` | `/api/events/google/connect/` | Return a Google OAuth authorization URL |
-| `GET` | `/api/events/google/callback/` | Google OAuth redirect target; validates signed, expiring state |
-| `GET` | `/api/events/google/status/` | Return connection and last-sync status without credentials |
-| `POST` | `/api/events/google/sync/` | Incrementally import Google changes and export portal changes for the caller |
-| `POST` | `/api/events/google/disconnect/` | Remove the portal's stored Google credentials |
-
 Event create/update fields include `title`, `description`, `start_at`, `end_at`, `timezone` (IANA), `location`, `all_day`, `category`, `visibility`, `client_visible`, `reminder_minutes`, `project`, and `participant_ids`. Datetimes must be ISO 8601; `end_at` must be after `start_at`. Visibility values are `PRIVATE`, `SHARED`, and `PROJECT`.
 
-### Reminders and Scheduled Sync
+### Reminders
 
 Reminders use the existing in-app notification feed. Run the command once per minute to deliver due reminders; a unique event/recipient record makes reruns idempotent:
 
@@ -185,33 +179,7 @@ Reminders use the existing in-app notification feed. Run the command once per mi
 * * * * * cd /path/to/Hr-portal-v2 && /path/to/venv/bin/python manage.py send_event_reminders
 ```
 
-Google sync is available on demand in the calendar and can also be scheduled (for example, every five minutes):
-
-```bash
-*/5 * * * * cd /path/to/Hr-portal-v2 && /path/to/venv/bin/python manage.py sync_google_calendars
-```
-
-Google synchronization has not been activated against a real Google project in this repository environment. The implementation is covered with mocked API tests, but do not treat live synchronization as configured until OAuth setup is complete and an account has completed a real import/export smoke test.
-
-### Google Cloud Setup
-
-1. Create/select a Google Cloud project and enable the **Google Calendar API**.
-2. Configure the OAuth consent screen and publish it or add the intended accounts as test users. Request only the `https://www.googleapis.com/auth/calendar.events` scope.
-3. Create an OAuth client ID of type **Web application**. Add the backend callback as an authorized redirect URI, for example `http://localhost:8006/api/events/google/callback/`. Production must use its exact HTTPS callback URL.
-4. Put the client ID, client secret, redirect URI, frontend origin, and a generated Fernet key in the server environment (never in frontend variables or source control):
-
-```dotenv
-GOOGLE_CALENDAR_CLIENT_ID=your-web-client-id
-GOOGLE_CALENDAR_CLIENT_SECRET=your-web-client-secret
-GOOGLE_CALENDAR_REDIRECT_URI=http://localhost:8006/api/events/google/callback/
-EVENT_FRONTEND_URL=http://localhost:5173
-# Optional when DJANGO_SECRET_KEY is set; a separate Fernet key overrides the derived key.
-EVENT_TOKEN_ENCRYPTION_KEY=generated-fernet-key
-```
-
-When `EVENT_TOKEN_ENCRYPTION_KEY` is omitted, the backend derives a separate Fernet key from `DJANGO_SECRET_KEY` using HKDF. Keep `DJANGO_SECRET_KEY` stable and private. You may instead generate a Fernet key with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and store it in the deployment secret manager. Losing or rotating the active key without re-encrypting stored credentials will require users to reconnect. Never expose either key to the browser or commit it.
-
-The backend encrypts access and refresh tokens at rest, refreshes expired access tokens when possible, uses incremental Google sync tokens, imports remote cancellations, and avoids echoing its own writes back as new changes. A Google sync token rejected by Google is cleared and rebuilt. Disconnect clears the portal's stored credentials and sync token. Sync errors and last-sync time are visible in the calendar connection status.
+Google Calendar connection and synchronization are currently disabled in the portal UI. The backend OAuth endpoints, connection models, and sync command remain in the codebase but are dormant; normal Event Calendar use does not require Google Cloud credentials or Google-specific environment variables. Do not configure Google OAuth unless the integration is intentionally restored.
 
 ### Event Checks
 
