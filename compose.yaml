@@ -24,7 +24,7 @@ services:
       - .env
     environment:
       DJANGO_DEBUG: "False"
-      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+      DJANGO_ALLOWED_HOSTS: "3.107.164.222,localhost,127.0.0.1"
       DB_NAME: hr_portal
       DB_USER: postgres
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your .env file}
